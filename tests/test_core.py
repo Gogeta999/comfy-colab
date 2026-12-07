@@ -30,6 +30,7 @@ def _load_module(module_name: str, rel_path: str) -> types.ModuleType:
 
 download_video_models = _load_module("comfy_download_video_models", "colab/download_video_models.py")
 cli_image = _load_module("comfy_cli_image", "cli/image.py")
+cli_ui = _load_module("comfy_cli_ui", "cli/ui.py")
 render_image = _load_module("comfy_render_image", "colab/render_image.py")
 
 
@@ -371,6 +372,92 @@ class TestRenderImageHelpers(unittest.TestCase):
         self.assertEqual(render_image.calc_flux_dims([], 0, 0, 1024), (1024, 1024))
         self.assertEqual(render_image.calc_flux_dims([], 0, 0, 1000), (992, 992))
         self.assertEqual(render_image.calc_flux_dims([], 1024, 0, 768), (768, 768))
+
+
+class TestCliUi(unittest.TestCase):
+    """Tests for cli/ui.py SSH port-forwarding helpers."""
+
+    def test_build_proxy_command_windows_and_posix(self) -> None:
+        win_proxy = cli_ui.build_proxy_command(
+            session="vid-gpu",
+            identity_path=r"C:\Users\Test User\.ssh\comfy_colab_ed25519",
+            colab_bin=r"C:\Users\Test User\.local\bin\colab.exe",
+            force=True,
+            platform="win32",
+        )
+        self.assertNotIn("\\", win_proxy)
+        self.assertIn('"C:/Users/Test User/.local/bin/colab.exe"', win_proxy)
+        self.assertIn("--proxy-mode", win_proxy)
+        self.assertIn("-s vid-gpu", win_proxy)
+        self.assertIn('"C:/Users/Test User/.ssh/comfy_colab_ed25519"', win_proxy)
+        self.assertIn("--force", win_proxy)
+
+        posix_proxy = cli_ui.build_proxy_command(
+            session="vid-gpu",
+            identity_path="/home/user/.ssh/comfy_colab_ed25519",
+            colab_bin="/usr/local/bin/colab",
+            force=False,
+            platform="linux",
+        )
+        self.assertIn("/usr/local/bin/colab ssh --proxy-mode -s vid-gpu", posix_proxy)
+        self.assertIn("--identity /home/user/.ssh/comfy_colab_ed25519", posix_proxy)
+        self.assertNotIn("--force", posix_proxy)
+
+    def test_build_ssh_command_and_null_device(self) -> None:
+        cmd = cli_ui.build_ssh_command(
+            session="vid-gpu",
+            identity_path="/home/user/.ssh/comfy_colab_ed25519",
+            local_port=8189,
+            remote_port=8188,
+            bind_addr="127.0.0.1",
+            colab_bin="/usr/local/bin/colab",
+            ssh_bin="/usr/bin/ssh",
+            platform="linux",
+        )
+        self.assertEqual(cmd[0], "/usr/bin/ssh")
+        self.assertIn("-N", cmd)
+        self.assertIn("-T", cmd)
+        self.assertIn("ExitOnForwardFailure=yes", cmd)
+        self.assertIn("IdentitiesOnly=yes", cmd)
+        self.assertIn("UserKnownHostsFile=/dev/null", cmd)
+        self.assertIn("-i", cmd)
+        self.assertIn("127.0.0.1:8189:127.0.0.1:8188", cmd)
+        self.assertEqual(cmd[-1], "root@colab-runtime")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            msys_ssh = Path(tmp) / "ssh.exe"
+            msys_ssh.write_bytes(b"")
+            (Path(tmp) / "msys-2.0.dll").write_bytes(b"")
+            self.assertEqual(cli_ui.ssh_null_device(platform="win32", ssh_path=str(msys_ssh)), "/dev/null")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            win_ssh = Path(tmp) / "ssh.exe"
+            win_ssh.write_bytes(b"")
+            self.assertEqual(cli_ui.ssh_null_device(platform="win32", ssh_path=str(win_ssh)), "nul")
+
+    def test_resolve_or_create_key_reuses_existing_and_validates(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ssh_dir = Path(tmp) / ".ssh"
+            ssh_dir.mkdir()
+            priv = ssh_dir / cli_ui.DEFAULT_KEY_NAME
+            pub = ssh_dir / f"{cli_ui.DEFAULT_KEY_NAME}.pub"
+            priv.write_text("PRIVATE", encoding="utf-8")
+            pub.write_text("ssh-ed25519 AAAA test", encoding="utf-8")
+
+            self.assertEqual(cli_ui.resolve_or_create_key(home_dir=tmp), str(priv))
+            self.assertEqual(cli_ui.resolve_or_create_key(identity=str(pub)), str(priv))
+
+            with self.assertRaises(FileNotFoundError):
+                cli_ui.resolve_or_create_key(identity=str(ssh_dir / "does_not_exist"))
+
+    def test_format_system_stats(self) -> None:
+        stats = {
+            "system": {"comfyui_version": "0.3.20"},
+            "devices": [{"name": "NVIDIA L4", "vram_total": 24 * 1024 ** 3}],
+        }
+        self.assertEqual(cli_ui.format_system_stats(stats), "NVIDIA L4 (24.0 GB VRAM)")
+        self.assertEqual(cli_ui.format_system_stats({"system": {"comfyui_version": "0.3.20"}}), "ComfyUI 0.3.20")
+        self.assertEqual(cli_ui.format_system_stats({}), "")
 
 
 if __name__ == "__main__":

@@ -405,7 +405,21 @@ python cli/train_lora.py --data-dir train_data --name my_char_v1 --trigger "ohwx
    - `--steps`（总步数，默认 `500`）：照片 > 25 张时可加到 `800`；照片 < 6 张时留意 Step 200–300 中间档。
    - `--lora-strength`（推理权重，默认 `0.9`）：用 `cli/image.py` 出图感觉略僵硬时，降到 `0.7–0.8` 往往更自然。
 
-### ⑤ 收工关机（省算力点）
+### ⑤ 可选：私密网页 UI 模式（`cli/ui.py`）
+
+偶尔想在浏览器里可视化调节点，或拖入 [`workflows/3in1_switch.json`](./workflows/3in1_switch.json) 跑图？`colab/server.py` 启动的本来就是完整 ComfyUI 服务，`cli/ui.py` 借助 `google-colab-cli` 原生的 `colab ssh --proxy-mode` 建立**纯私密加密的本地端口转发**（零 Cloudflare/ngrok、零公网链接暴露）：
+
+```bash
+python cli/ui.py                 # 将 vid-gpu:8188 映射到 http://127.0.0.1:8188 并自动打开浏览器
+python cli/ui.py --port 8189     # 本地 8188 被占用时改用其他端口
+python cli/ui.py --force         # 如遇 Colab SSH 返回 HTTP 429，清理残留连接后重连
+```
+
+- 与 `cli/image.py` / `cli/video.py` 共用同一个已预热 SSD 的 ComfyUI 后台引擎，随时切换互不冲突。
+- 首次运行会自动生成专用无密码 ed25519 密钥（`~/.ssh/comfy_colab_ed25519`），不触碰你的个人 GitHub SSH 密钥（也可用 `-i <密钥路径>` 手动指定）。
+- 按 `Ctrl+C` 仅关闭本地 UI 转发，不会关停远端 Colab GPU 运行时。
+
+### ⑥ 收工关机（省算力点）
 
 使用完**务必关机**，否则 GPU 会持续计费：
 
@@ -465,6 +479,7 @@ comfy_colab/
 │   ├── image.py                 # Qwen-Image-2.1 文生图 / 改图 / 批量 / LoRA
 │   ├── video.py                 # Wan 2.2 14B 图生视频 & MiniMax H3 文生/图生 + 立体声
 │   ├── train_lora.py            # Qwen-Image-2.1 角色 LoRA 微调
+│   ├── ui.py                    # 通过原生 colab ssh 转发私密打开远端 ComfyUI 网页端（:8188）
 │   └── notify.py                # Windows 10/11 桌面弹窗 + 提示音（macOS/Linux 自动跳过）
 ├── colab/                       # 远端 Colab 执行脚本（100% 纯 ASCII）
 │   ├── server.py                # ComfyUI 安装、SSD 预热、:8188 无 UI API 服务
@@ -497,6 +512,7 @@ comfy_colab/
 | `cli/video.py` + `colab/render_video.py` | 本地入口 & 远端渲染器：**Wan 2.2 14B I2V**（支持 4 步加速与双 LoRA）与 **MiniMax H3**（文生/图生 + 原生立体声） |
 | `colab/download_qwen21.py` | 用便宜 CPU Colab 一键下载 Qwen-Image-2.1 Omni 全套（5 个文件，约 17.4 GB）进 Drive |
 | `colab/download_video_models.py` | 用便宜 CPU Colab 一键下载 MiniMax H3 / Wan 2.2 视频模型及可选 Civitai LoRA 进 Drive |
+| `cli/ui.py` | 可选私密网页 UI 启动器：通过官方原生 `colab ssh --proxy-mode` 将远端 `:8188` 映射到本机 `http://127.0.0.1:8188`（零公网隧道） |
 | `cli/notify.py` | 零依赖 Windows 10/11 桌面通知弹窗 + 完成提示音模块（非 Windows 自动跳过） |
 | `workflows/3in1_switch.json` | 网页端 ComfyUI 三合一（FLUX / Illustrious / Z-Image）懒加载切换工作流 |
 | `.github/workflows/ci.yml` | GitHub Actions CI 工作流：在 Python 3.10 & 3.12 上自动运行仓库校验、单元测试与 `gitleaks` 密钥扫描 |

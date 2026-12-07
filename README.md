@@ -392,7 +392,21 @@ When finished, stop the training runtime to destroy `/content/train_data/` and s
 colab stop -s train-gpu
 ```
 
-### 5 · Stop Your GPU Runtime
+### 5 · Optional Private Web UI Mode (`cli/ui.py`)
+
+Want to tweak nodes visually or load [`workflows/3in1_switch.json`](./workflows/3in1_switch.json) in your browser? Since `colab/server.py` already runs the full ComfyUI server on remote `:8188`, `cli/ui.py` opens a **private local SSH port forward** via `google-colab-cli`'s native `colab ssh --proxy-mode` (zero Cloudflare/ngrok tunnels, zero public URLs):
+
+```bash
+python cli/ui.py                 # forwards vid-gpu:8188 -> http://127.0.0.1:8188 and opens browser
+python cli/ui.py --port 8189     # use a different local port
+python cli/ui.py --force         # clear stale Colab SSH sessions if HTTP 429 occurs
+```
+
+- Shares the exact same running ComfyUI process and SSD-preloaded models with `cli/image.py` and `cli/video.py`.
+- Automatically manages a dedicated passwordless ed25519 key (`~/.ssh/comfy_colab_ed25519`, or pass `-i <key>`).
+- Press `Ctrl+C` anytime to close only the local UI tunnel—your Colab GPU runtime stays running.
+
+### 6 · Stop Your GPU Runtime
 
 Always shut down when done to save Colab compute units:
 
@@ -452,6 +466,7 @@ comfy_colab/
 │   ├── image.py                 # Qwen-Image-2.1 T2I / I2I Edit / Batch / LoRA
 │   ├── video.py                 # Wan 2.2 14B I2V & MiniMax H3 T2V/I2V + stereo audio
 │   ├── train_lora.py            # Qwen-Image-2.1 Character LoRA fine-tuning
+│   ├── ui.py                    # Private local SSH port-forward to ComfyUI Web UI (:8188)
 │   └── notify.py                # Windows 10/11 desktop toast + chime (no-op on macOS/Linux)
 ├── colab/                       # Remote Colab scripts (100% pure ASCII)
 │   ├── server.py                # ComfyUI setup, SSD preloader, :8188 no-UI API
@@ -484,6 +499,7 @@ comfy_colab/
 | `cli/video.py` + `colab/render_video.py` | Local CLI & Colab worker for **Wan 2.2 14B I2V** (4-step turbo + dual LoRA) and **MiniMax H3** (T2V/I2V + native stereo audio) |
 | `colab/download_qwen21.py` | Cheap CPU Colab downloader for the Qwen-Image-2.1 Omni bundle (5 files, ~17.4 GB) into Drive |
 | `colab/download_video_models.py` | Cheap CPU Colab downloader for MiniMax H3, Wan 2.2, and optional Civitai LoRAs/models into Drive |
+| `cli/ui.py` | Optional private Web UI launcher: forwards remote Colab ComfyUI `:8188` to local `http://127.0.0.1:8188` via native `colab ssh --proxy-mode` (no public tunnels) |
 | `cli/notify.py` | Zero-dependency Windows 10/11 desktop toast + chime helper (gracefully no-ops on macOS/Linux) |
 | `workflows/3in1_switch.json` | Optional browser ComfyUI 3-in-1 lazy-switch workflow (FLUX / Illustrious / Z-Image) |
 | `.github/workflows/ci.yml` | GitHub Actions CI running stdlib repo checks, `unittest` suite (Python 3.10 & 3.12), and `gitleaks` secret scanning |
