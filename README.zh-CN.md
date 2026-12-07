@@ -13,6 +13,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Gogeta999/comfy_colab/actions/workflows/ci.yml"><img src="https://github.com/Gogeta999/comfy_colab/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-f59e0b" alt="License: MIT" /></a>
   <img src="https://img.shields.io/badge/Python-3.10%2B-3b82f6?logo=python&logoColor=white" alt="Python 3.10+" />
   <img src="https://img.shields.io/badge/Colab-L4%20%7C%20A100%20%7C%20G4-F9AB00?logo=googlecolab&logoColor=white" alt="Colab L4 | A100 | G4" />
@@ -456,6 +457,9 @@ colab stop -s model-dl
 
 ```text
 comfy_colab/
+├── .github/
+│   └── workflows/
+│       └── ci.yml               # GitHub Actions CI（Python 3.10/3.12 校验、单元测试与 gitleaks 扫描）
 ├── cli/                         # 本地 CLI 入口（仅使用 Python 标准库）
 │   ├── image.py                 # Qwen-Image-2.1 文生图 / 改图 / 批量 / LoRA
 │   ├── video.py                 # Wan 2.2 14B 图生视频 & MiniMax H3 文生/图生 + 立体声
@@ -470,6 +474,10 @@ comfy_colab/
 │   └── download_video_models.py # 便宜 CPU 机下载 Wan 2.2 / MiniMax H3 / Civitai 权重
 ├── docs/
 │   └── images/                  # Logo、架构图、新手图文演示截图与 image-result.png 效果展示图
+├── scripts/
+│   └── ci_check.py              # 纯标准库仓库校验脚本（语法、ASCII 门禁、资源、链接与卫生检查）
+├── tests/
+│   └── test_core.py             # 纯标准库离线单元测试（下载器、批量 CLI 与渲染辅助函数）
 ├── workflows/
 │   └── 3in1_switch.json         # 网页端 ComfyUI 三合一懒加载切换工作流
 ├── image.png                    # 可选示例原图，便于快速测试改图命令
@@ -490,6 +498,8 @@ comfy_colab/
 | `colab/download_video_models.py` | 用便宜 CPU Colab 一键下载 MiniMax H3 / Wan 2.2 视频模型及可选 Civitai LoRA 进 Drive |
 | `cli/notify.py` | 零依赖 Windows 10/11 桌面通知弹窗 + 完成提示音模块（非 Windows 自动跳过） |
 | `workflows/3in1_switch.json` | 网页端 ComfyUI 三合一（FLUX / Illustrious / Z-Image）懒加载切换工作流 |
+| `.github/workflows/ci.yml` | GitHub Actions CI 工作流：在 Python 3.10 & 3.12 上自动运行仓库校验、单元测试与 `gitleaks` 密钥扫描 |
+| `scripts/ci_check.py` + `tests/test_core.py` | 零第三方依赖的仓库一致性校验（语法、`colab/*.py` 纯 ASCII 门禁、JSON/TOML/SVG、链接与工作区隔离）与离线 `unittest` 测试集 |
 | `docs/images/` | `README.md` 与 `README.zh-CN.md` 使用的 Logo、架构图、新手图文演示截图及前后对比效果图（`image-result.png`） |
 | `image.png` | 仓库根目录的可选示例原图，方便首次上手快速测试 `cli/image.py` |
 | `assets/`、`images/`、`videos/`、`train_data/`、`trained_loras/` | 预建本地工作区与输出目录（通过 `.gitkeep` 保留空目录，所有个人素材与成品均由 `.gitignore` 忽略） |
@@ -503,7 +513,7 @@ comfy_colab/
 
 - **Google Drive 默认只读**：`MyDrive/AI_Model/` 仅用于持久存放模型权重；个人输入原图、LoRA 训练照片与输出成品**默认绝不写入 Google Drive**（仅在显式附加 `--save-drive` 时才会额外备份成品）。
 - **临时盘关机即销毁**：推理输入、缓存模型与训练数据集全程仅驻留于 Colab 临时盘 `/content/`，执行 `colab stop -s <会话名>` 后即刻销毁，既节省算力点又不留痕。
-- **防密钥与隐私泄露护栏**：仓库内置 `.gitignore`（自动忽略所有本地素材与产出目录）、`.gitleaks.toml`、`.gitleaksignore` 与 `.pre-commit-config.yaml`，开启 `pre-commit install` 后可在提交前拦截误写入的敏感信息与超大文件。
+- **本地与 CI 防密钥与隐私泄露护栏**：仓库内置 `.gitignore`（自动忽略所有本地素材与产出目录）、`.gitleaks.toml`、`.gitleaksignore` 与 `.pre-commit-config.yaml`，开启 `pre-commit install` 后可在本地提交前拦截误写入的敏感信息与超大文件；同时 GitHub Actions（`.github/workflows/ci.yml` + `scripts/ci_check.py`）会在每次推送与 PR 上自动执行 `gitleaks` 密钥扫描、`colab/*.py` 纯 ASCII 门禁以及工作区 `.gitkeep` 隐私边界校验。
 - **Token 仅通过 `--env` 注入**：`HF_TOKEN` 与 `CIVITAI_TOKEN` 均仅在运行时通过 `colab exec --env` 临时传入远端进程，请勿硬编码进任何脚本或提交至仓库。
 - **合规使用提醒**：严禁生成或训练涉及未成年人或未经授权的真实人物侵权内容，请遵守当地法律法规以及 Google Colab 与各模型的使用协议。
 

@@ -13,6 +13,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Gogeta999/comfy_colab/actions/workflows/ci.yml"><img src="https://github.com/Gogeta999/comfy_colab/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-f59e0b" alt="License: MIT" /></a>
   <img src="https://img.shields.io/badge/Python-3.10%2B-3b82f6?logo=python&logoColor=white" alt="Python 3.10+" />
   <img src="https://img.shields.io/badge/Colab-L4%20%7C%20A100%20%7C%20G4-F9AB00?logo=googlecolab&logoColor=white" alt="Colab L4 | A100 | G4" />
@@ -443,6 +444,9 @@ colab stop -s model-dl
 
 ```text
 comfy_colab/
+├── .github/
+│   └── workflows/
+│       └── ci.yml               # GitHub Actions CI (Python 3.10/3.12 checks, unit tests, gitleaks)
 ├── cli/                         # Local CLI entry points (Python stdlib only)
 │   ├── image.py                 # Qwen-Image-2.1 T2I / I2I Edit / Batch / LoRA
 │   ├── video.py                 # Wan 2.2 14B I2V & MiniMax H3 T2V/I2V + stereo audio
@@ -457,6 +461,10 @@ comfy_colab/
 │   └── download_video_models.py # CPU Colab downloader for Wan 2.2 / MiniMax H3 / Civitai
 ├── docs/
 │   └── images/                  # README walkthrough screenshots, SVG diagrams, and image-result.png
+├── scripts/
+│   └── ci_check.py              # Stdlib-only repo checks (syntax, ASCII gate, assets, links, hygiene)
+├── tests/
+│   └── test_core.py             # Stdlib unittest suite for downloader, batch CLI, and renderer helpers
 ├── workflows/
 │   └── 3in1_switch.json         # Browser ComfyUI 3-in-1 lazy-switch workflow
 ├── image.png                    # Optional sample input image for quick testing
@@ -477,6 +485,8 @@ comfy_colab/
 | `colab/download_video_models.py` | Cheap CPU Colab downloader for MiniMax H3, Wan 2.2, and optional Civitai LoRAs/models into Drive |
 | `cli/notify.py` | Zero-dependency Windows 10/11 desktop toast + chime helper (gracefully no-ops on macOS/Linux) |
 | `workflows/3in1_switch.json` | Optional browser ComfyUI 3-in-1 lazy-switch workflow (FLUX / Illustrious / Z-Image) |
+| `.github/workflows/ci.yml` | GitHub Actions CI running stdlib repo checks, `unittest` suite (Python 3.10 & 3.12), and `gitleaks` secret scanning |
+| `scripts/ci_check.py` + `tests/test_core.py` | Zero-dependency repository validator (syntax, `colab/*.py` pure-ASCII gate, JSON/TOML/SVG, links, workspace hygiene) and offline unit tests |
 | `docs/images/` | Beginner walkthrough screenshots, SVG branding/architecture graphics (`logo.svg`, `architecture.svg`), and Before/After showcase output (`image-result.png`) |
 | `image.png` | Optional sample input image at the repository root for quick-testing `cli/image.py` |
 | `assets/`, `images/`, `videos/`, `train_data/`, `trained_loras/` | Pre-created local workspace & output folders (tracked via `.gitkeep`; all user files ignored by `.gitignore`) |
@@ -490,7 +500,7 @@ comfy_colab/
 
 - **Read-only Drive weights by default**: Google Drive `MyDrive/AI_Model/` only stores model weights; input photos, LoRA training datasets, and rendered outputs stay off Drive unless you explicitly opt in via `--save-drive`.
 - **Ephemeral `/content/` auto-wipe**: Uploaded images, preloaded `/content/local_models/`, and `/content/train_data/` live exclusively on ephemeral Colab SSD and are permanently destroyed when you run `colab stop -s <session>`.
-- **Local repository guardrails**: `.gitignore` keeps personal inputs and outputs untracked, while `.gitleaks.toml`, `.gitleaksignore`, and `.pre-commit-config.yaml` prevent accidental commits of API keys, private keys, or large binaries.
+- **Local & CI guardrails**: `.gitignore` keeps personal inputs and outputs untracked, while `.gitleaks.toml`, `.gitleaksignore`, and `.pre-commit-config.yaml` block local commits of API keys, private keys, or large binaries. GitHub Actions (`.github/workflows/ci.yml` + `scripts/ci_check.py`) also enforces automated `gitleaks` secret scanning, pure-ASCII gating on `colab/*.py`, and workspace `.gitkeep` privacy checks on every push and PR.
 - **Runtime-only token injection**: Pass `HF_TOKEN` and `CIVITAI_TOKEN` strictly via `--env` at execution time—never hardcode or commit credentials in scripts.
 - **Responsible use**: Never generate or train content involving minors or non-consensual likenesses of real people. Always run `colab stop -s <session>` when done to stop billing and wipe `/content/`.
 
