@@ -1,4 +1,4 @@
-"""Local Windows CLI to run a Qwen-Image-2.1 Character LoRA fine-tuning experiment via headless Colab."""
+"""Local Windows CLI to run a Qwen-Image-2.1 Character LoRA fine-tuning experiment via no-UI Colab."""
 
 import argparse
 import base64
@@ -13,19 +13,20 @@ import time
 import zipfile
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.dirname(SCRIPT_DIR)
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
-from notify_win import notify
+from notify import notify
 
-REMOTE_WORKER = os.path.join(SCRIPT_DIR, "colab_train_lora.py")
-DEFAULT_OUT_ROOT = os.path.join(SCRIPT_DIR, "trained_loras")
+REMOTE_WORKER = os.path.join(REPO_ROOT, "colab", "train_lora.py")
+DEFAULT_OUT_ROOT = os.path.join(REPO_ROOT, "trained_loras")
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 
 
 def parse_args():
     """Parse CLI arguments."""
     p = argparse.ArgumentParser(
-        description="Run Qwen-Image-2.1 Character LoRA training (auto-caption + stepped samples + Loss plot) via headless Colab."
+        description="Run Qwen-Image-2.1 Character LoRA training (auto-caption + stepped samples + Loss plot) via no-UI Colab."
     )
     p.add_argument("-s", "--session", default="train-gpu", help="Colab session name (default: train-gpu)")
     p.add_argument("--data-dir", required=True, help="Local folder containing 8-15 photos (and optional .txt captions)")
@@ -104,7 +105,8 @@ def collect_and_zip_dataset(data_dir):
         [
             os.path.join(abs_dir, f)
             for f in os.listdir(abs_dir)
-            if os.path.isfile(os.path.join(abs_dir, f))
+            if not f.startswith(".")
+            and os.path.isfile(os.path.join(abs_dir, f))
             and os.path.splitext(f)[1].lower() in IMAGE_EXTS
         ],
         key=str.lower,
@@ -283,7 +285,7 @@ def main():
                 break
             if lost_conn and not started_training and attempt < 3:
                 print(
-                    f"\n[train_lora] Colab WebSocket dropped before training started (attempt {attempt}/3); "
+                    f"\n[cli/train_lora] Colab WebSocket dropped before training started (attempt {attempt}/3); "
                     "restarting kernel and retrying...",
                     flush=True,
                 )
@@ -295,7 +297,7 @@ def main():
                         timeout=30,
                     )
                 except subprocess.TimeoutExpired:
-                    print("[train_lora] restart-kernel timed out; continuing retry...", flush=True)
+                    print("[cli/train_lora] restart-kernel timed out; continuing retry...", flush=True)
                 time.sleep(2)
                 continue
             if lost_conn and started_training:
@@ -344,10 +346,10 @@ def main():
         print(f"  - Final LoRA file      : {lora_local}", flush=True)
     if drive_lora_path:
         print(f"  - Google Drive LoRA    : {drive_lora_path}", flush=True)
-    print("\nTest your trained LoRA immediately with gen_image.py:", flush=True)
+    print("\nTest your trained LoRA immediately with cli/image.py:", flush=True)
     lora_arg = f"{run_name}.safetensors" if drive_lora_path else lora_local
     print(
-        f'  python gen_image.py --lora "{lora_arg}" --lora-strength 0.9 '
+        f'  python cli/image.py --lora "{lora_arg}" --lora-strength 0.9 '
         f'-p "candid photo of {job["trigger"]} in a red evening dress at a sunlit cafe"',
         flush=True,
     )

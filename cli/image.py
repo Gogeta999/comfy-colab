@@ -1,4 +1,4 @@
-"""Local Windows CLI to run Qwen-Image-2.1 Uncensored Omni (T2I / I2I Edit / Batch) via headless Colab."""
+"""Local Windows CLI to run Qwen-Image-2.1 Uncensored Omni (T2I / I2I Edit / Batch) via no-UI Colab."""
 
 import argparse
 import base64
@@ -11,19 +11,20 @@ import sys
 import time
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.dirname(SCRIPT_DIR)
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
-from notify_win import notify
+from notify import notify
 
-REMOTE_WORKER = os.path.join(SCRIPT_DIR, "colab_render_image.py")
-DEFAULT_OUT_DIR = os.path.join(SCRIPT_DIR, "images")
+REMOTE_WORKER = os.path.join(REPO_ROOT, "colab", "render_image.py")
+DEFAULT_OUT_DIR = os.path.join(REPO_ROOT, "images")
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 
 
 def parse_args():
     """Parse CLI arguments."""
     p = argparse.ArgumentParser(
-        description="Run Qwen-Image-2.1 Uncensored Omni (T2I, precision I2I edit, or batch folder/list) via headless Colab ComfyUI."
+        description="Run Qwen-Image-2.1 Uncensored Omni (T2I, precision I2I edit, or batch folder/list) via no-UI Colab ComfyUI."
     )
     p.add_argument("-s", "--session", default="vid-gpu", help="Colab session name (default: vid-gpu)")
     p.add_argument("-p", "--prompt", default="", help="Prompt or edit instruction (Chinese or English)")
@@ -96,6 +97,8 @@ def collect_batch_items(args):
         if not os.path.isdir(in_dir):
             raise FileNotFoundError(f"Input directory not found: {in_dir}")
         for entry in sorted(os.listdir(in_dir), key=str.lower):
+            if entry.startswith("."):
+                continue
             full = os.path.join(in_dir, entry)
             if os.path.isfile(full) and os.path.splitext(entry)[1].lower() in IMAGE_EXTS:
                 items.append((full, args.prompt.strip()))
@@ -272,7 +275,7 @@ def render_uploaded(args, utf8_env, image_names, drive_images, prompt, seed, out
         if (lost_conn or transient_net_err) and not submitted and attempt < 3:
             if lost_conn:
                 print(
-                    f"\n[gen_image] Colab WebSocket dropped before submit (attempt {attempt}/3); "
+                    f"\n[cli/image] Colab WebSocket dropped before submit (attempt {attempt}/3); "
                     "restarting kernel and retrying...",
                     flush=True,
                 )
@@ -284,11 +287,11 @@ def render_uploaded(args, utf8_env, image_names, drive_images, prompt, seed, out
                         timeout=30,
                     )
                 except subprocess.TimeoutExpired:
-                    print("[gen_image] restart-kernel timed out; continuing retry...", flush=True)
+                    print("[cli/image] restart-kernel timed out; continuing retry...", flush=True)
                 time.sleep(2)
             else:
                 print(
-                    f"\n[gen_image] Transient Colab proxy ReadTimeout before submit (attempt {attempt}/3); "
+                    f"\n[cli/image] Transient Colab proxy ReadTimeout before submit (attempt {attempt}/3); "
                     "retrying in 3s...",
                     flush=True,
                 )

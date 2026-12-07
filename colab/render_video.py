@@ -1,4 +1,4 @@
-"""Headless ComfyUI API render worker running inside Colab (invoked by gen_video.py)."""
+"""No-UI ComfyUI API render worker running inside Colab (invoked by cli/video.py)."""
 
 import base64
 import json
@@ -73,7 +73,7 @@ def pick_model(choices, needle, label):
     raise RuntimeError(
         f"Missing {label}: '{needle}' not found in ComfyUI.\n"
         f"Available ({len(choices)}): {choices}\n"
-        "If video-dl is still downloading, wait for it to finish and flush Drive first."
+        "If video-dl is still downloading via colab/download_video_models.py, wait for it to finish and flush Drive first."
     )
 
 
@@ -257,7 +257,7 @@ def build_wan22_prompt(job, unets, clips, vaes, loras, save_info, image_path):
     graph["mkvid"] = {"class_type": "CreateVideo", "inputs": {"images": ["decode", 0], "fps": 16.0}}
     graph["save"] = {
         "class_type": "SaveVideo",
-        "inputs": build_save_video_inputs(save_info, ["mkvid", 0], "video/headless_wan22"),
+        "inputs": build_save_video_inputs(save_info, ["mkvid", 0], "video/cli_wan22"),
     }
     return graph
 
@@ -269,7 +269,7 @@ def build_minimax_prompt(job, unets, clips, vaes, loras, save_info, image_path):
     except Exception as exc:
         raise RuntimeError(
             "MiniMaxH3ImageToVideo node not found in ComfyUI. "
-            "Run `colab exec -s vid-gpu --env UPDATE_COMFY=1 --timeout 0 -f colab_comfy_server.py` to update ComfyUI."
+            "Run `colab exec -s vid-gpu --env UPDATE_COMFY=1 --timeout 0 -f colab/server.py` to update ComfyUI."
         ) from exc
 
     turbo = job.get("turbo", True)
@@ -374,7 +374,7 @@ def build_minimax_prompt(job, unets, clips, vaes, loras, save_info, image_path):
     }
     graph["save"] = {
         "class_type": "SaveVideo",
-        "inputs": build_save_video_inputs(save_info, ["mkvid", 0], "video/headless_minimax"),
+        "inputs": build_save_video_inputs(save_info, ["mkvid", 0], "video/cli_minimax"),
     }
     return graph
 
@@ -402,7 +402,7 @@ def find_saved_video(entry):
 def main():
     raw_b64 = os.environ.get("JOB_B64", "")
     if not raw_b64:
-        print("ERROR: Missing JOB_B64 env var. Invoke this script via gen_video.py.", file=sys.stderr)
+        print("ERROR: Missing JOB_B64 env var. Invoke this script via cli/video.py.", file=sys.stderr)
         sys.exit(1)
 
     job = json.loads(base64.b64decode(raw_b64).decode("utf-8"))
@@ -411,9 +411,9 @@ def main():
         api_json("/system_stats", timeout=5)
     except Exception as exc:
         print(
-            "ERROR: ComfyUI headless server is not reachable on http://127.0.0.1:8188.\n"
+            "ERROR: ComfyUI no-UI server is not reachable on http://127.0.0.1:8188.\n"
             "Start it first with:\n"
-            "  colab exec -s vid-gpu --timeout 0 -f colab_comfy_server.py",
+            "  colab exec -s vid-gpu --timeout 0 -f colab/server.py",
             file=sys.stderr,
         )
         sys.exit(1)

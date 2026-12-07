@@ -1,4 +1,4 @@
-"""Headless ComfyUI API renderer for Qwen-Image-2.1 Uncensored Omni (T2I & I2I Edit)."""
+"""No-UI ComfyUI API renderer for Qwen-Image-2.1 Uncensored Omni (T2I & I2I Edit)."""
 
 import base64
 import json
@@ -64,7 +64,7 @@ def pick_model(choices, needle, label):
     raise RuntimeError(
         f"Missing {label}: '{needle}' not found in ComfyUI.\n"
         f"Available ({len(choices)}): {choices}\n"
-        "Run download_qwen21.py first if not downloaded yet."
+        "Run colab/download_qwen21.py first if not downloaded yet."
     )
 
 
@@ -116,7 +116,7 @@ def find_saved_image(entry):
 def main():
     raw_b64 = os.environ.get("JOB_B64", "")
     if not raw_b64:
-        print("ERROR: Missing JOB_B64 env var. Invoke this script via gen_image.py.", file=sys.stderr)
+        print("ERROR: Missing JOB_B64 env var. Invoke this script via cli/image.py.", file=sys.stderr)
         sys.exit(1)
 
     job = json.loads(base64.b64decode(raw_b64).decode("utf-8"))
@@ -125,9 +125,9 @@ def main():
         api_json("/system_stats", timeout=5)
     except Exception:
         print(
-            "ERROR: ComfyUI headless server is not reachable on http://127.0.0.1:8188.\n"
+            "ERROR: ComfyUI no-UI server is not reachable on http://127.0.0.1:8188.\n"
             "Start it first with:\n"
-            "  colab exec -s vid-gpu --timeout 0 -f colab_comfy_server.py",
+            "  colab exec -s vid-gpu --timeout 0 -f colab/server.py",
             file=sys.stderr,
         )
         sys.exit(1)
@@ -137,7 +137,7 @@ def main():
     except Exception as exc:
         raise RuntimeError(
             "TextEncodeQwenImage21 node not found in ComfyUI. "
-            "Run `colab exec -s vid-gpu --env UPDATE_COMFY=1 --timeout 0 -f colab_comfy_server.py`."
+            "Run `colab exec -s vid-gpu --env UPDATE_COMFY=1 --timeout 0 -f colab/server.py`."
         ) from exc
 
     input_dir = os.path.join(COMFY_DIR, "input")
@@ -289,7 +289,7 @@ def main():
     graph["dec"] = {"class_type": "VAEDecode", "inputs": {"samples": ["ks", 0], "vae": ["vae", 0]}}
     graph["save"] = {
         "class_type": "SaveImage",
-        "inputs": {"images": ["dec", 0], "filename_prefix": "headless_qwen21"},
+        "inputs": {"images": ["dec", 0], "filename_prefix": "cli_qwen21"},
     }
 
     submit = api_json("/prompt", payload={"prompt": graph})

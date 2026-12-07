@@ -1,4 +1,4 @@
-"""Headless Qwen-Image-2.1 Character LoRA trainer for Google Colab GPU via ostris/ai-toolkit."""
+"""No-UI Qwen-Image-2.1 Character LoRA trainer for Google Colab GPU via ostris/ai-toolkit."""
 
 import base64
 import csv
@@ -909,7 +909,7 @@ def backup_loras_to_drive(checkpoints, run_name):
     shutil.copy2(final_ckpt, direct_drive_path)
     os.sync()
     print(f"Saved finished LoRA checkpoints to Google Drive: {run_drive_dir}", flush=True)
-    print(f"Direct Drive LoRA for gen_image.py --lora: {direct_drive_path}", flush=True)
+    print(f"Direct Drive LoRA for cli/image.py --lora: {direct_drive_path}", flush=True)
     print(f"OUTPUT_LORA_DRIVE={direct_drive_path}", flush=True)
 
 
@@ -947,7 +947,7 @@ def build_bundle_zip(out_dir, run_name, checkpoints, download_all_checkpoints, s
 def main():
     raw_b64 = os.environ.get("TRAIN_B64", "")
     if not raw_b64:
-        print("ERROR: Missing TRAIN_B64 env var. Invoke via train_lora.py.", file=sys.stderr)
+        print("ERROR: Missing TRAIN_B64 env var. Invoke via cli/train_lora.py.", file=sys.stderr)
         sys.exit(1)
 
     job = json.loads(base64.b64decode(raw_b64).decode("utf-8"))

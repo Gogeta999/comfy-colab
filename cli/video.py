@@ -1,4 +1,4 @@
-"""Local Windows CLI to generate Wan 2.2 / MiniMax H3 videos on headless Colab ComfyUI."""
+"""Local Windows CLI to generate Wan 2.2 / MiniMax H3 videos on no-UI Colab ComfyUI."""
 
 import argparse
 import base64
@@ -10,18 +10,19 @@ import sys
 import time
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.dirname(SCRIPT_DIR)
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
-from notify_win import notify
+from notify import notify
 
-REMOTE_WORKER = os.path.join(SCRIPT_DIR, "colab_render_video.py")
-DEFAULT_OUT_DIR = os.path.join(SCRIPT_DIR, "videos")
+REMOTE_WORKER = os.path.join(REPO_ROOT, "colab", "render_video.py")
+DEFAULT_OUT_DIR = os.path.join(REPO_ROOT, "videos")
 
 
 def parse_args():
     """Parse CLI arguments."""
     p = argparse.ArgumentParser(
-        description="Generate Wan 2.2 I2V or MiniMax H3 videos via headless Colab ComfyUI (no browser needed)."
+        description="Generate Wan 2.2 I2V or MiniMax H3 videos via no-UI Colab ComfyUI (no browser needed)."
     )
     p.add_argument("-s", "--session", default="vid-gpu", help="Colab session name (default: vid-gpu)")
     p.add_argument("--mode", choices=["wan22", "minimax"], default="wan22", help="Model pipeline (default: wan22)")
@@ -112,7 +113,7 @@ def main():
         "-f",
         REMOTE_WORKER,
     ]
-    print(f"Dispatching headless render on session '{args.session}'...", flush=True)
+    print(f"Dispatching no-UI render on session '{args.session}'...", flush=True)
 
     remote_out = None
     rc = 1
@@ -157,7 +158,7 @@ def main():
             break
         if lost_conn and not submitted and attempt < 3:
             print(
-                f"\n[gen_video] Colab WebSocket dropped before submit (attempt {attempt}/3); "
+                f"\n[cli/video] Colab WebSocket dropped before submit (attempt {attempt}/3); "
                 "restarting kernel and retrying...",
                 flush=True,
             )
@@ -169,7 +170,7 @@ def main():
                     timeout=30,
                 )
             except subprocess.TimeoutExpired:
-                print("[gen_video] restart-kernel timed out; continuing retry...", flush=True)
+                print("[cli/video] restart-kernel timed out; continuing retry...", flush=True)
             time.sleep(2)
             continue
         if lost_conn and submitted:

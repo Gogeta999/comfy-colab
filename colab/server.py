@@ -1,4 +1,4 @@
-"""Setup, preload local SSD model cache, and launch headless ComfyUI on Colab GPU."""
+"""Setup, preload local SSD model cache, and launch no-UI ComfyUI on Colab GPU."""
 
 import inspect
 import json
@@ -594,12 +594,12 @@ def main():
     try:
         fetch_json(f"{COMFY_URL}/system_stats", timeout=3)
         already_up = True
-        print("ComfyUI headless server is already running on :8188.", flush=True)
+        print("ComfyUI no-UI server is already running on :8188.", flush=True)
     except Exception:
         pass
 
     if not already_up:
-        print("Starting ComfyUI headless server in background...", flush=True)
+        print("Starting ComfyUI no-UI server in background...", flush=True)
         log_f = open(COMFY_LOG, "w", encoding="utf-8")
         proc = subprocess.Popen(
             [
@@ -704,7 +704,7 @@ def main():
     print(f"Wan UNETs ({len(wan_unets)}): {wan_unets}", flush=True)
     print(f"MiniMax UNETs ({len(h3_unets)}): {h3_unets}", flush=True)
     print(f"Video/Qwen LoRAs ({len(vid_loras)}): {vid_loras}", flush=True)
-    print("\nServer is ready! Run gen_image.py or gen_video.py from your PC.", flush=True)
+    print("\nServer is ready! Run cli/image.py or cli/video.py from your PC.", flush=True)
 
 
 if __name__ == "__main__":

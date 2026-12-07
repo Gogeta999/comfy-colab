@@ -1,6 +1,6 @@
-# Local CLI wrapper scripts (gen_image.py, gen_video.py, train_lora.py, notify_win.py)
+# Local CLI wrapper scripts (cli/image.py, cli/video.py, cli/train_lora.py, cli/notify.py)
 # only use the Python 3.10+ standard library and call the `colab` CLI externally.
 #
 # Remote Colab dependencies (ComfyUI, ostris/ai-toolkit, aria2c, rsync) are installed
-# automatically inside the Colab runtime by colab_comfy_server.py / colab_train_lora.py.
+# automatically inside the Colab runtime by colab/server.py / colab/train_lora.py.
 google-colab-cli

@@ -150,7 +150,7 @@ def resolve_download_url(url, hf_token="", civitai_token=""):
             raise RuntimeError(
                 "Civitai download requires CIVITAI_TOKEN.\n"
                 "Create an API key at https://civitai.com/user/account (API Keys) and run:\n"
-                "  colab exec -s video-dl --timeout 0 --env CIVITAI_TOKEN=YOUR_TOKEN -f download_video_models.py"
+                "  colab exec -s video-dl --timeout 0 --env CIVITAI_TOKEN=YOUR_TOKEN -f colab/download_video_models.py"
             )
         token = civitai_token
         provider = "Civitai"
@@ -495,7 +495,7 @@ def main():
             "ERROR: Pending Civitai download(s) require CIVITAI_TOKEN:\n"
             + "\n".join(f"  - {p}" for p in pending_civitai)
             + "\nGet an API key at https://civitai.com/user/account (API Keys) and re-run with:\n"
-            "  colab exec -s video-dl --timeout 0 --env CIVITAI_TOKEN=YOUR_TOKEN -f download_video_models.py",
+            "  colab exec -s video-dl --timeout 0 --env CIVITAI_TOKEN=YOUR_TOKEN -f colab/download_video_models.py",
             file=sys.stderr,
         )
         sys.exit(1)
