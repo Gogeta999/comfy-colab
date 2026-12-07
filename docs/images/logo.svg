@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Comfy Colab CLI Logo">
+  <defs>
+    <!-- Deep slate to indigo app-icon base -->
+    <linearGradient id="bgGrad" x1="16" y1="16" x2="496" y2="496" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="52%" stop-color="#131936"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+
+    <!-- Top dark-glass specular sheen -->
+    <linearGradient id="glassSheen" x1="80" y1="16" x2="420" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.13"/>
+      <stop offset="40%" stop-color="#ffffff" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Subtle luminous glass border -->
+    <linearGradient id="borderGrad" x1="16" y1="16" x2="496" y2="496" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.60"/>
+      <stop offset="48%" stop-color="#64748b" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.65"/>
+    </linearGradient>
+
+    <!-- Ambient cyan/emerald glow under terminal prompt -->
+    <radialGradient id="cyanGlow" cx="176" cy="316" r="215" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.25"/>
+      <stop offset="55%" stop-color="#34d399" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Ambient amber-gold glow under GPU diamond spark -->
+    <radialGradient id="amberGlow" cx="350" cy="192" r="205" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.34"/>
+      <stop offset="50%" stop-color="#f59e0b" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#1e1b4b" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Terminal prompt chevron & underscore gradient (userSpaceOnUse so horizontal strokes never collapse) -->
+    <linearGradient id="termGrad" x1="96" y1="210" x2="346" y2="386" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="50%" stop-color="#22d3ee"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+
+    <!-- Colab amber-gold diamond border gradient -->
+    <linearGradient id="goldFrameGrad" x1="274" y1="116" x2="426" y2="268" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="45%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+
+    <!-- Colab amber-gold GPU diamond glass fill -->
+    <linearGradient id="goldFillGrad" x1="274" y1="116" x2="426" y2="268" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#451a03" stop-opacity="0.94"/>
+      <stop offset="100%" stop-color="#1e1b4b" stop-opacity="0.96"/>
+    </linearGradient>
+
+    <!-- Bright 4-point spark gradient -->
+    <linearGradient id="sparkGrad" x1="312" y1="138" x2="388" y2="246" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fffbeb"/>
+      <stop offset="45%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+
+    <!-- Node wire gradients (userSpaceOnUse) -->
+    <linearGradient id="wireInGrad" x1="118" y1="142" x2="272" y2="192" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#22d3ee" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.95"/>
+    </linearGradient>
+
+    <linearGradient id="wireOutGrad" x1="350" y1="268" x2="400" y2="364" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.82"/>
+    </linearGradient>
+
+    <clipPath id="iconClip">
+      <rect x="16" y="16" width="480" height="480" rx="108"/>
+    </clipPath>
+  </defs>
+
+  <!-- Base Rounded-Square App Icon -->
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#bgGrad)"/>
+
+  <!-- Clipped Interior Atmosphere & Vector Composition -->
+  <g clip-path="url(#iconClip)">
+    <!-- Ambient dual radial glows -->
+    <rect x="16" y="16" width="480" height="480" fill="url(#cyanGlow)"/>
+    <rect x="16" y="16" width="480" height="480" fill="url(#amberGlow)"/>
+
+    <!-- Subtle top-left glass reflection curve -->
+    <path d="M 16 16 L 496 16 L 496 196 C 370 152, 195 162, 16 248 Z" fill="url(#glassSheen)"/>
+
+    <!-- Subtle ComfyUI dot-grid texture -->
+    <g fill="#94a3b8" opacity="0.14">
+      <circle cx="96" cy="96" r="3"/>
+      <circle cx="176" cy="96" r="3"/>
+      <circle cx="256" cy="96" r="3"/>
+      <circle cx="416" cy="96" r="3"/>
+      <circle cx="96" cy="416" r="3"/>
+      <circle cx="176" cy="416" r="3"/>
+      <circle cx="256" cy="416" r="3"/>
+      <circle cx="336" cy="416" r="3"/>
+      <circle cx="416" cy="416" r="3"/>
+    </g>
+
+    <!-- ComfyUI Node-Connection Bezier Wires -->
+    <path d="M 118 142 C 194 142, 196 192, 268 192" fill="none" stroke="#22d3ee" stroke-width="17" stroke-linecap="round" opacity="0.16"/>
+    <path d="M 350 270 C 350 322, 400 310, 400 364" fill="none" stroke="#f59e0b" stroke-width="17" stroke-linecap="round" opacity="0.16"/>
+    <path d="M 118 142 C 194 142, 196 192, 268 192" fill="none" stroke="url(#wireInGrad)" stroke-width="7.5" stroke-linecap="round"/>
+    <path d="M 350 270 C 350 322, 400 310, 400 364" fill="none" stroke="url(#wireOutGrad)" stroke-width="7.5" stroke-linecap="round"/>
+
+    <!-- ComfyUI Input Node Dot (Top-Left, Emerald) -->
+    <circle cx="118" cy="142" r="22" fill="#34d399" opacity="0.18"/>
+    <circle cx="118" cy="142" r="14" fill="#0f172a" stroke="#34d399" stroke-width="5.5"/>
+    <circle cx="118" cy="142" r="5.2" fill="#a7f3d0"/>
+
+    <!-- ComfyUI Output Node Dot (Bottom-Right, Amber-Gold) -->
+    <circle cx="400" cy="364" r="22" fill="#fbbf24" opacity="0.18"/>
+    <circle cx="400" cy="364" r="14" fill="#0f172a" stroke="#fbbf24" stroke-width="5.5"/>
+    <circle cx="400" cy="364" r="5.2" fill="#fef08a"/>
+
+    <!-- Terminal Prompt Chevron '>' & Underscore '_' -->
+    <!-- Soft vector glow halos behind prompt -->
+    <path d="M 112 216 L 204 290 L 112 364" fill="none" stroke="#22d3ee" stroke-width="56" stroke-linecap="round" stroke-linejoin="round" opacity="0.18"/>
+    <rect x="201" y="336" width="146" height="56" rx="28" fill="#22d3ee" opacity="0.18"/>
+
+    <!-- Crisp terminal chevron '>' -->
+    <path d="M 112 216 L 204 290 L 112 364" fill="none" stroke="url(#termGrad)" stroke-width="38" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 114 218 L 200 288" fill="none" stroke="#ecfeff" stroke-width="6" stroke-linecap="round" opacity="0.38"/>
+
+    <!-- Crisp terminal underscore '_' (solid rounded rect with userSpaceOnUse gradient) -->
+    <rect x="210" y="345" width="128" height="38" rx="19" fill="url(#termGrad)"/>
+    <rect x="224" y="352" width="100" height="6" rx="3" fill="#ecfeff" opacity="0.38"/>
+
+    <!-- Google Colab Amber-Gold GPU Diamond & Spark (Upper-Right) -->
+    <!-- Rounded outer soft halo (matches shell curves) -->
+    <path d="M 350 107 Q 359 107 366 114 L 428 176 Q 435 183 435 192 Q 435 201 428 208 L 366 270 Q 359 277 350 277 Q 341 277 334 270 L 272 208 Q 265 201 265 192 Q 265 183 272 176 L 334 114 Q 341 107 350 107 Z" fill="#f59e0b" opacity="0.18"/>
+
+    <!-- Faceted Rounded GPU Diamond Shell -->
+    <path d="M 350 116 Q 357 116 362 121 L 421 180 Q 426 185 426 192 Q 426 199 421 204 L 362 263 Q 357 268 350 268 Q 343 268 338 263 L 279 204 Q 274 199 274 192 Q 274 185 279 180 L 338 121 Q 343 116 350 116 Z" fill="url(#goldFillGrad)" stroke="url(#goldFrameGrad)" stroke-width="11"/>
+
+    <!-- Subtle upper diamond facet sheen -->
+    <path d="M 350 124 L 418 192 L 282 192 Z" fill="#fef3c7" opacity="0.09"/>
+
+    <!-- Inner Radiant 4-Point GPU Spark -->
+    <path d="M 350 138 C 354 172, 370 188, 404 192 C 370 196, 354 212, 350 246 C 346 212, 330 196, 296 192 C 330 188, 346 172, 350 138 Z" fill="url(#sparkGrad)"/>
+    <circle cx="350" cy="192" r="9" fill="#ffffff" opacity="0.94"/>
+
+    <!-- ComfyUI Node Junction Socket on Diamond Left -->
+    <circle cx="272" cy="192" r="11" fill="#0f172a" stroke="#fbbf24" stroke-width="4.5"/>
+    <circle cx="272" cy="192" r="3.8" fill="#fef08a"/>
+
+    <!-- Secondary Companion Sparkle (Top-Right Accent) -->
+    <path d="M 424 106 C 425.5 117, 431 122.5, 442 124 C 431 125.5, 425.5 131, 424 142 C 422.5 131, 417 125.5, 406 124 C 417 122.5, 422.5 117, 424 106 Z" fill="#fde047" opacity="0.94"/>
+  </g>
+
+  <!-- Outer Glass Border & Inner Rim Highlight -->
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="none" stroke="url(#borderGrad)" stroke-width="4"/>
+  <rect x="21" y="21" width="470" height="470" rx="103" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="2"/>
+</svg>

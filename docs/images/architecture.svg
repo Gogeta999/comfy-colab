@@ -1,0 +1,264 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 400" width="980" height="400" role="img" aria-label="Comfy Colab CLI System Architecture">
+  <defs>
+    <!-- Subtle card gradients -->
+    <linearGradient id="cardBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#161b22"/>
+      <stop offset="100%" stop-color="#11161d"/>
+    </linearGradient>
+
+    <linearGradient id="colabBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1b1a17"/>
+      <stop offset="45%" stop-color="#151921"/>
+      <stop offset="100%" stop-color="#121720"/>
+    </linearGradient>
+
+    <linearGradient id="privacyBg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0f231e"/>
+      <stop offset="50%" stop-color="#121c22"/>
+      <stop offset="100%" stop-color="#181725"/>
+    </linearGradient>
+
+    <!-- Card clip paths for crisp corner-flush accent strips -->
+    <clipPath id="clipLocal">
+      <rect x="18" y="50" width="210" height="286" rx="12"/>
+    </clipPath>
+    <clipPath id="clipColab">
+      <rect x="358" y="50" width="338" height="286" rx="12"/>
+    </clipPath>
+    <clipPath id="clipHF">
+      <rect x="748" y="50" width="214" height="136" rx="12"/>
+    </clipPath>
+    <clipPath id="clipDrive">
+      <rect x="748" y="200" width="214" height="136" rx="12"/>
+    </clipPath>
+    <clipPath id="clipPrivacy">
+      <rect x="18" y="348" width="944" height="36" rx="9"/>
+    </clipPath>
+
+    <!-- Directional Arrow Markers -->
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f59e0b"/>
+    </marker>
+    <marker id="arrowEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrowViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#a78bfa"/>
+    </marker>
+  </defs>
+
+  <style>
+    .sans { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+
+  <!-- Outer Dark Slate Card (Crisp on GitHub Light & Dark Modes) -->
+  <rect x="1" y="1" width="978" height="398" rx="16" fill="#0d1117" stroke="#30363d" stroke-width="1.5"/>
+
+  <!-- Top Architecture Header Bar -->
+  <circle cx="28" cy="25" r="4.5" fill="#38bdf8"/>
+  <text x="40" y="29" class="sans" font-size="11.5" font-weight="700" fill="#e6edf3" letter-spacing="0.6">COMFY COLAB CLI</text>
+  <text x="158" y="29" class="sans" font-size="11" font-weight="500" fill="#8b949e">·  SYSTEM ARCHITECTURE</text>
+  <text x="960" y="29" class="sans" font-size="10.5" fill="#8b949e" text-anchor="end">Zero Browser Tabs  ·  Zero Web Tunnels  ·  No-UI ComfyUI API</text>
+  <line x1="18" y1="39" x2="962" y2="39" stroke="#21262d" stroke-width="1"/>
+
+  <!-- ===================================================================== -->
+  <!-- COLUMN 1: LOCAL PC TERMINAL (Cyan #38bdf8)                            -->
+  <!-- ===================================================================== -->
+  <g id="local-pc">
+    <rect x="18" y="50" width="210" height="286" rx="12" fill="url(#cardBg)"/>
+    <rect x="18" y="50" width="210" height="4" fill="#38bdf8" clip-path="url(#clipLocal)"/>
+    <rect x="18" y="50" width="210" height="286" rx="12" fill="none" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.4"/>
+
+    <!-- Terminal Header -->
+    <rect x="30" y="65" width="22" height="18" rx="4" fill="#0c2d48" stroke="#38bdf8" stroke-width="1.2"/>
+    <path d="M 35 71 L 39 74 L 35 77 M 41 77 L 47 77" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="60" y="78" class="sans" font-size="13" font-weight="700" fill="#e6edf3">Local PC Terminal</text>
+
+    <!-- Stdlib Pill -->
+    <rect x="30" y="90" width="186" height="22" rx="6" fill="#0c253a" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="123" y="104.5" class="sans" font-size="10.5" font-weight="600" fill="#7dd3fc" text-anchor="middle">Python 3.10+ stdlib only</text>
+
+    <!-- CLI Scripts Section -->
+    <text x="32" y="129" class="sans" font-size="9.5" font-weight="700" fill="#8b949e" letter-spacing="0.5">CLI SCRIPTS</text>
+
+    <!-- cli/image.py -->
+    <rect x="30" y="136" width="186" height="32" rx="7" fill="#0d1117" stroke="#263241" stroke-width="1"/>
+    <text x="40" y="155.5" class="mono" font-size="10.5" font-weight="600" fill="#e6edf3">cli/image.py</text>
+    <text x="206" y="155" class="sans" font-size="9.5" fill="#8b949e" text-anchor="end">Image / Edit</text>
+
+    <!-- cli/video.py -->
+    <rect x="30" y="174" width="186" height="32" rx="7" fill="#0d1117" stroke="#263241" stroke-width="1"/>
+    <text x="40" y="193.5" class="mono" font-size="10.5" font-weight="600" fill="#e6edf3">cli/video.py</text>
+    <text x="206" y="193" class="sans" font-size="9.5" fill="#8b949e" text-anchor="end">Wan2.2 · H3</text>
+
+    <!-- cli/train_lora.py -->
+    <rect x="30" y="212" width="186" height="32" rx="7" fill="#0d1117" stroke="#263241" stroke-width="1"/>
+    <text x="40" y="231.5" class="mono" font-size="10.5" font-weight="600" fill="#e6edf3">cli/train_lora.py</text>
+    <text x="206" y="231" class="sans" font-size="9.5" fill="#8b949e" text-anchor="end">LoRA</text>
+
+    <!-- Local Outputs Sub-Box -->
+    <rect x="30" y="256" width="186" height="68" rx="8" fill="#0d1117" stroke="#38bdf8" stroke-opacity="0.30" stroke-width="1"/>
+    <text x="123" y="274" class="sans" font-size="9.5" font-weight="700" fill="#38bdf8" text-anchor="middle" letter-spacing="0.4">LOCAL OUTPUTS</text>
+    <text x="123" y="294" class="mono" font-size="10.5" fill="#e6edf3" text-anchor="middle">images/ · videos/</text>
+    <text x="123" y="312" class="mono" font-size="10.5" fill="#e6edf3" text-anchor="middle">trained_loras/</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- CHANNEL 1: BIDIRECTIONAL google-colab-cli ARROWS                      -->
+  <!-- ===================================================================== -->
+  <g id="transport-arrows">
+    <!-- Top Arrow: Local -> Colab -->
+    <text x="293" y="114" class="mono" font-size="9.5" font-weight="600" fill="#7dd3fc" text-anchor="middle">colab exec / upload</text>
+    <line x1="232" y1="126" x2="352" y2="126" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrowCyan)"/>
+
+    <!-- Center Transport Label Card -->
+    <rect x="236" y="148" width="114" height="68" rx="8" fill="#161b22" stroke="#30363d" stroke-width="1.2"/>
+    <text x="293" y="169" class="mono" font-size="10" font-weight="700" fill="#e6edf3" text-anchor="middle">google-colab-cli</text>
+    <line x1="248" y1="178" x2="338" y2="178" stroke="#262c36" stroke-width="1"/>
+    <text x="293" y="193" class="sans" font-size="9.5" fill="#8b949e" text-anchor="middle">Zero browser tabs</text>
+    <text x="293" y="207" class="sans" font-size="9.5" fill="#8b949e" text-anchor="middle">Zero web tunnels</text>
+
+    <!-- Bottom Arrow: Colab -> Local -->
+    <line x1="354" y1="238" x2="234" y2="238" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrowAmber)"/>
+    <text x="293" y="255" class="mono" font-size="9.5" font-weight="600" fill="#fbbf24" text-anchor="middle">colab download</text>
+    <text x="293" y="270" class="sans" font-size="9.2" fill="#8b949e" text-anchor="middle">PNG · MP4 · LoRA</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- COLUMN 2: GOOGLE COLAB GPU RUNTIME (Amber #f59e0b)                    -->
+  <!-- ===================================================================== -->
+  <g id="colab-gpu">
+    <rect x="358" y="50" width="338" height="286" rx="12" fill="url(#colabBg)"/>
+    <rect x="358" y="50" width="338" height="4" fill="#f59e0b" clip-path="url(#clipColab)"/>
+    <rect x="358" y="50" width="338" height="286" rx="12" fill="none" stroke="#f59e0b" stroke-opacity="0.50" stroke-width="1.5"/>
+
+    <!-- Colab GPU Header -->
+    <path d="M 380 65 L 389 74 L 380 83 L 371 74 Z" fill="#f59e0b" fill-opacity="0.22" stroke="#f59e0b" stroke-width="1.4"/>
+    <circle cx="380" cy="74" r="2.5" fill="#fde047"/>
+    <text x="397" y="78.5" class="sans" font-size="13.5" font-weight="700" fill="#e6edf3">Google Colab GPU</text>
+
+    <!-- GPU Tiers Pill -->
+    <rect x="576" y="63" width="108" height="22" rx="6" fill="#2d1f0a" stroke="#f59e0b" stroke-opacity="0.55" stroke-width="1"/>
+    <text x="630" y="77.5" class="mono" font-size="10" font-weight="700" fill="#fbbf24" text-anchor="middle">L4 · A100 · G4</text>
+
+    <!-- Sub-Box 1: colab/server.py -->
+    <rect x="370" y="94" width="314" height="56" rx="8" fill="#0d1117" stroke="#f59e0b" stroke-opacity="0.38" stroke-width="1.1"/>
+    <text x="382" y="114" class="mono" font-size="11.5" font-weight="700" fill="#fbbf24">colab/server.py</text>
+    <rect x="624" y="101" width="50" height="19" rx="5" fill="#2a1d0a" stroke="#f59e0b" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="649" y="114" class="mono" font-size="10" font-weight="700" fill="#fde68a" text-anchor="middle">:8188</text>
+    <text x="382" y="136" class="sans" font-size="10.5" fill="#c9d1d9">No-UI ComfyUI REST API  ·  Startup SSD Preloader</text>
+
+    <!-- Sub-Box 2: Ephemeral SSD (/content/) -->
+    <rect x="370" y="160" width="314" height="84" rx="8" fill="#0d1117" stroke="#34d399" stroke-opacity="0.42" stroke-width="1.1"/>
+    <text x="382" y="179" class="sans" font-size="9.5" font-weight="700" fill="#34d399" letter-spacing="0.4">EPHEMERAL SSD</text>
+    <rect x="526" y="166" width="148" height="19" rx="5" fill="#28161a" stroke="#f87171" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="600" y="178.5" class="sans" font-size="9.2" font-weight="600" fill="#fca5a5" text-anchor="middle">Auto-wiped on colab stop</text>
+
+    <line x1="382" y1="190" x2="672" y2="190" stroke="#1e2630" stroke-width="1"/>
+    <text x="382" y="208" class="mono" font-size="10.5" font-weight="600" fill="#e6edf3">/content/local_models/</text>
+    <text x="672" y="208" class="sans" font-size="9.5" fill="#34d399" text-anchor="end">SSD Preload</text>
+
+    <text x="382" y="229" class="mono" font-size="10.5" font-weight="600" fill="#e6edf3">/content/train_data/</text>
+    <text x="672" y="229" class="sans" font-size="9.5" fill="#8b949e" text-anchor="end">Temp Datasets</text>
+
+    <!-- Sub-Box 3: Remote Workers -->
+    <rect x="370" y="254" width="314" height="70" rx="8" fill="#0d1117" stroke="#30363d" stroke-width="1.1"/>
+    <text x="382" y="273" class="sans" font-size="9.5" font-weight="700" fill="#8b949e" letter-spacing="0.5">WORKERS (colab/)</text>
+
+    <!-- 3 Worker Pills -->
+    <rect x="380" y="283" width="98" height="29" rx="6" fill="#161b22" stroke="#f59e0b" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="429" y="301" class="mono" font-size="9.3" font-weight="600" fill="#e6edf3" text-anchor="middle">render_image.py</text>
+
+    <rect x="484" y="283" width="98" height="29" rx="6" fill="#161b22" stroke="#f59e0b" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="533" y="301" class="mono" font-size="9.3" font-weight="600" fill="#e6edf3" text-anchor="middle">render_video.py</text>
+
+    <rect x="588" y="283" width="86" height="29" rx="6" fill="#161b22" stroke="#f59e0b" stroke-opacity="0.35" stroke-width="1"/>
+    <text x="631" y="301" class="mono" font-size="9.3" font-weight="600" fill="#e6edf3" text-anchor="middle">train_lora.py</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- CHANNEL 2: MODEL SOURCE FEED ARROWS (HF CDN & Google Drive -> Colab)  -->
+  <!-- ===================================================================== -->
+  <g id="model-arrows">
+    <!-- HuggingFace CDN -> Ephemeral SSD (/content/local_models/) -->
+    <path d="M 748 118 C 724 118, 724 202, 700 202" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arrowEmerald)"/>
+    <text x="722" y="109" class="sans" font-size="9" font-weight="600" fill="#34d399" text-anchor="middle">Preload</text>
+
+    <!-- Google Drive (AI_Model/) -> Colab GPU (Read-Only Fallback) -->
+    <path d="M 748 268 C 724 268, 724 234, 700 234" fill="none" stroke="#a78bfa" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrowViolet)"/>
+    <text x="722" y="284" class="sans" font-size="9" font-weight="600" fill="#a78bfa" text-anchor="middle">Fallback</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- COLUMN 3: EXTERNAL MODEL SOURCES                                      -->
+  <!-- ===================================================================== -->
+  <!-- Source 1: HuggingFace CDN (Emerald #34d399) -->
+  <g id="hf-cdn">
+    <rect x="748" y="50" width="214" height="136" rx="12" fill="url(#cardBg)"/>
+    <rect x="748" y="50" width="214" height="4" fill="#34d399" clip-path="url(#clipHF)"/>
+    <rect x="748" y="50" width="214" height="136" rx="12" fill="none" stroke="#34d399" stroke-opacity="0.48" stroke-width="1.4"/>
+
+    <!-- Header -->
+    <circle cx="769" cy="73" r="8" fill="#0d2e24" stroke="#34d399" stroke-width="1.3"/>
+    <path d="M 769 68 L 766.5 73.5 L 770 73.5 L 768 78 L 772.5 72 L 769 72 Z" fill="#34d399"/>
+    <text x="784" y="77.5" class="sans" font-size="12.5" font-weight="700" fill="#e6edf3">HuggingFace CDN</text>
+
+    <!-- aria2c pill -->
+    <rect x="760" y="88" width="190" height="24" rx="6" fill="#0d2b22" stroke="#34d399" stroke-opacity="0.40" stroke-width="1"/>
+    <text x="855" y="103.5" class="mono" font-size="10.2" font-weight="700" fill="#34d399" text-anchor="middle">16-thread aria2c</text>
+
+    <!-- Details -->
+    <text x="855" y="130" class="sans" font-size="10.5" font-weight="600" fill="#e6edf3" text-anchor="middle">~350–500 MB/s  ·  SSD Preload</text>
+    <text x="855" y="150" class="mono" font-size="9.6" fill="#8b949e" text-anchor="middle">→ /content/local_models/</text>
+    <text x="855" y="170" class="sans" font-size="9.5" fill="#6e7681" text-anchor="middle">Fast ephemeral startup cache</text>
+  </g>
+
+  <!-- Source 2: Google Drive AI_Model/ (Violet #a78bfa) -->
+  <g id="gdrive">
+    <rect x="748" y="200" width="214" height="136" rx="12" fill="url(#cardBg)"/>
+    <rect x="748" y="200" width="214" height="4" fill="#a78bfa" clip-path="url(#clipDrive)"/>
+    <rect x="748" y="200" width="214" height="136" rx="12" fill="none" stroke="#a78bfa" stroke-opacity="0.48" stroke-width="1.4"/>
+
+    <!-- Header -->
+    <rect x="760" y="216" width="18" height="15" rx="3" fill="#21183a" stroke="#a78bfa" stroke-width="1.2"/>
+    <path d="M 760 220 L 767 220 L 769 218 L 778 218" fill="none" stroke="#a78bfa" stroke-width="1.1"/>
+    <text x="784" y="227.5" class="sans" font-size="12.5" font-weight="700" fill="#e6edf3">Google Drive</text>
+    <text x="872" y="227.5" class="mono" font-size="10.5" font-weight="700" fill="#c4b5fd">AI_Model/</text>
+
+    <!-- Fallback pill -->
+    <rect x="760" y="238" width="190" height="24" rx="6" fill="#211838" stroke="#a78bfa" stroke-opacity="0.42" stroke-width="1"/>
+    <text x="855" y="253.5" class="sans" font-size="10.2" font-weight="700" fill="#c4b5fd" text-anchor="middle">Read-Only Fallback</text>
+
+    <!-- Details -->
+    <text x="855" y="280" class="mono" font-size="10" font-weight="600" fill="#e6edf3" text-anchor="middle">extra_model_paths.yaml</text>
+    <text x="855" y="300" class="sans" font-size="9.8" fill="#8b949e" text-anchor="middle">Model weights only (read-only)</text>
+    <text x="855" y="318" class="sans" font-size="9.5" fill="#6e7681" text-anchor="middle">No user photos or outputs stored</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- BOTTOM PRIVACY BOUNDARY BANNER                                        -->
+  <!-- ===================================================================== -->
+  <g id="privacy-banner">
+    <rect x="18" y="348" width="944" height="36" rx="9" fill="url(#privacyBg)"/>
+    <rect x="18" y="348" width="5" height="36" fill="#34d399" clip-path="url(#clipPrivacy)"/>
+    <rect x="18" y="348" width="944" height="36" rx="9" fill="none" stroke="#34d399" stroke-opacity="0.42" stroke-width="1.2"/>
+
+    <!-- Shield Vector Icon -->
+    <path d="M 41 357 L 48 360 L 48 366 C 48 370.5 44.8 373.6 41 375 C 37.2 373.6 34 370.5 34 366 L 34 360 Z" fill="#34d399" fill-opacity="0.20" stroke="#34d399" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M 38.2 366.2 L 40.2 368.2 L 44.2 364" fill="none" stroke="#34d399" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Privacy Boundary Copy -->
+    <text x="58" y="370" class="sans" font-size="10.8" fill="#e6edf3">
+      <tspan font-weight="700" fill="#34d399">Privacy Boundary:</tspan>
+      <tspan> Input photos, training datasets, and outputs stay local or in ephemeral </tspan>
+      <tspan class="mono" font-size="10.4" font-weight="600" fill="#fbbf24">/content/</tspan>
+      <tspan> — </tspan>
+      <tspan font-weight="700" fill="#fca5a5">NEVER</tspan>
+      <tspan> written to Google Drive by default.</tspan>
+    </text>
+  </g>
+</svg>
