@@ -142,8 +142,9 @@ python cli/image.py --image "image.png" --prompt "Keep the person's face, hair, 
 | Plan / Tier | Available GPUs | Workloads & Drive Storage Notes |
 | --- | --- | --- |
 | **Free Colab** *(Not enough)* | T4 (15 GB VRAM) only | Cannot run `L4` / `A100` GPUs, and the default 15 GB Google Drive cannot hold full model bundles. |
-| **Colab Pay As You Go** (Compute Units) / **Colab Pro** / **Google AI Pro** *(Minimum)* | **`L4` (24 GB)** & **`A100` (40/80 GB)** | Minimum required for **Qwen-Image-2.1**, **Wan 2.2 14B I2V**, and **Character LoRA training**. **Google AI Pro** is the best all-in-one option (bundles Colab Compute Units + **2 TB Google Drive**); standalone **Colab Pay As You Go** or **Colab Pro** also requires enough Drive space (~20 GB for Qwen-Image-2.1 only, or **100 GB+ Google One** storage for Wan 2.2 + MiniMax H3). |
-| **Colab Pro+** / **Google AI Ultra** *(High-end)* | **`G4`** / **`H100`** + background execution | Required for `G4` / `H100` GPUs, fastest renders (including **MiniMax H3**), and extended background execution. |
+| **Google AI Plus** *(Lowest all-in-one)* / **Colab Pay As You Go** | **`L4` (24 GB)** & **`A100` (40/80 GB)** | Lowest entry tier for **Qwen-Image-2.1**, **Wan 2.2 14B I2V**, and occasional **Character LoRA training**. **Google AI Plus** bundles **50 Colab Compute Units/month** (~25–29 hrs of `L4`) plus **200–400 GB+ Google Drive** (plenty for all ~90 GB of models; requires an active paid plan in a Colab-supported region, not a free trial). Standalone **Colab Pay As You Go** also requires enough Drive space (~20 GB for Qwen-Image-2.1 only, or **100 GB+ Google One** for Wan 2.2 + MiniMax H3). |
+| **Colab Pro** / **Google AI Pro** *(Recommended)* | **`L4` (24 GB)** & **`A100` (40/80 GB)** | Best balance for regular video generation & LoRA training: **Google AI Pro** bundles **200 Colab Compute Units/month** + **2 TB+ Google Drive**; standalone **Colab Pro** includes **100 Compute Units/month** (pair with Google One storage if keeping full video bundles in Drive). |
+| **Colab Pro+** / **Google AI Ultra** *(High-end)* | **`G4`** / **`H100`** + background execution | Required for `G4` / `H100` GPUs, fastest renders (including **MiniMax H3**), larger monthly CU pools, and extended background execution. |
 
 ---
 

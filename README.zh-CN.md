@@ -138,8 +138,9 @@ python cli/image.py --image "image.png" --prompt "Keep the person's face, hair, 
 | 订阅方案 | 可用 GPU | 适用场景与云盘空间说明 |
 | :--- | :--- | :--- |
 | **Colab 免费版** *（不够用）* | 仅 T4（15 GB 显存） | 无法申请 `L4` / `A100` GPU，且默认 15 GB Google Drive 存不下完整模型包。 |
-| **Colab Pay As You Go**（按量购买算力点）/ **Colab Pro** / **Google AI Pro** *（最低可用）* | **`L4`（24 GB）** 与 **`A100`（40/80 GB）** | 运行 **Qwen-Image-2.1**、**Wan 2.2 14B 图生视频** 与 **角色 LoRA 微调** 的最低要求。**Google AI Pro** 是最省心的一站式方案（自带 Colab 算力点 + **2 TB Google Drive**）；单独使用 **Colab Pay As You Go** 或 **Colab Pro** 时还需备足 Drive 空间（仅存 Qwen-Image-2.1 需约 **20 GB**；若同时存放 Wan 2.2 + MiniMax H3 需 **100 GB+ Google One** 存储空间）。 |
-| **Colab Pro+** / **Google AI Ultra** *（进阶高速）* | **`G4`** / **`H100`** + 后台持续运行 | 申请 `G4` / `H100` GPU、追求最快出片速度（含 **MiniMax H3**）及后台持续运行所需方案。 |
+| **Google AI Plus** *（最低门槛一站式）* / **Colab Pay As You Go**（按量付费） | **`L4`（24 GB）** 与 **`A100`（40/80 GB）** | 运行 **Qwen-Image-2.1**、**Wan 2.2 14B 图生视频** 及轻度 **角色 LoRA 微调** 的最低可用门槛。**Google AI Plus** 每月自带 **50 个 Colab 算力点**（约可跑 25–29 小时 `L4`）+ **200–400 GB+ Google Drive**（足够放全套约 90 GB 模型；需支持 Colab 权益地区的正式付费订阅，不含试用期）。单独使用 **Colab Pay As You Go** 时还需备足 Drive 空间（仅存 Qwen-Image-2.1 约需 **20 GB**；若全套存放 Wan 2.2 + MiniMax H3 需 **100 GB+ Google One**）。 |
+| **Colab Pro** / **Google AI Pro** *（主力推荐）* | **`L4`（24 GB）** 与 **`A100`（40/80 GB）** | 适合高频出图、生视频与练 LoRA：**Google AI Pro** 自带 **每月 200 个 Colab 算力点** + **2 TB+ Google Drive**；单独订阅 **Colab Pro** 每月含 **100 个算力点**（若存全套视频模型需配合 Google One 云盘扩容）。 |
+| **Colab Pro+** / **Google AI Ultra** *（进阶高速）* | **`G4`** / **`H100`** + 后台持续运行 | 申请 `G4` / `H100` GPU、追求最快出片速度（含 **MiniMax H3**）、更高月度算力点及后台持续运行所需方案。 |
 
 ---
 
