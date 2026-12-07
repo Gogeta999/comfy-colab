@@ -1,0 +1,68 @@
+# Local input, output, dataset, and trained model directories
+assets/
+assets_finished/
+*_finished/
+images/
+videos/
+outputs/
+train_data/
+trained_loras/
+character_3d/
+
+# Personal prompt and batch job scratch files
+prompt.txt
+prompts.txt
+*.prompts.txt
+jobs.txt
+*.jobs.txt
+
+# Media files (images, videos, audio)
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.bmp
+*.gif
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+*.wav
+*.mp3
+*.flac
+
+# Model weights and archives
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.bin
+*.onnx
+*.gguf
+*.zip
+*.tar
+*.gz
+*.7z
+*.rar
+
+# Logs, temporary files, and secrets
+*.log
+*.part
+.env
+.env.*
+
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

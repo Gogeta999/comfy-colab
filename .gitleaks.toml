@@ -1,0 +1,35 @@
+title = "comfy_colab Gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "civitai-api-token-assignment"
+description = "Detected a hardcoded Civitai API token assignment"
+regex = '''(?i)civitai[_-]?token\s*[:=]\s*["']?([0-9a-f]{32}|[A-Za-z0-9_-]{24,64})["']?'''
+secretGroup = 1
+keywords = ["civitai_token", "civitai-token", "civitaitoken"]
+
+[[rules]]
+id = "civitai-download-url-token"
+description = "Detected a Civitai download URL containing an embedded token query parameter"
+regex = '''(?i)civitai\.com/[^\s"'`]*[?&]token=([A-Za-z0-9_-]{16,64})'''
+secretGroup = 1
+keywords = ["civitai.com"]
+
+[[rules]]
+id = "huggingface-token-extended"
+description = "Detected a HuggingFace access token"
+regex = '''\b(hf_[A-Za-z0-9]{20,})\b'''
+secretGroup = 1
+keywords = ["hf_"]
+
+[allowlist]
+description = "Allowlist known public Windows GUIDs, ComfyUI workflow UUIDs, and doc placeholders"
+regexes = [
+  '''1AC14E77-02E7-4E5D-B744-2EB1AE5198B7''',
+  '''5e741f22-2553-4c62-b20c-4bfe68947015''',
+  '''\bhf_x{3,}\b''',
+  '''YOUR_CIVITAI_TOKEN''',
+  '''YOUR_TOKEN''',
+]

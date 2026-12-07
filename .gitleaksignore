@@ -1,0 +1,3 @@
+# Gitleaks ignore file
+# Add verified false-positive fingerprints below (one per line), e.g.:
+# path/to/file.py:rule-id:line-number
