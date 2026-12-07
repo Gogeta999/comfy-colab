@@ -24,7 +24,17 @@ By combining **[Google Colab](https://colab.research.google.com/)**'s official *
 
 ## 1. Prerequisites & Quick Setup
 
-1. **Python 3.10+** and a **Google Colab** account (Colab Pro / compute units recommended for `L4`, `A100`, or `G4` GPUs).
+### Minimum Google Colab & Google AI Plan Requirements
+
+| Plan / Tier | Available GPUs | Workloads & Drive Storage Notes |
+| --- | --- | --- |
+| **Free Colab** *(Not enough)* | T4 (15 GB VRAM) only | Cannot run `L4` / `A100` GPUs, and the default 15 GB Google Drive cannot hold full model bundles. |
+| **Colab Pay As You Go** (Compute Units) / **Colab Pro** / **Google AI Pro** *(Minimum)* | **`L4` (24 GB)** & **`A100` (40/80 GB)** | Minimum required for **Qwen-Image-2.1**, **Wan 2.2 14B I2V**, and **Character LoRA training**. **Google AI Pro** is the best all-in-one option (bundles Colab Compute Units + **2 TB Google Drive**); standalone **Colab Pay As You Go** or **Colab Pro** also requires enough Drive space (~20 GB for Qwen-Image-2.1 only, or **100 GB+ Google One** storage for Wan 2.2 + MiniMax H3). |
+| **Colab Pro+** / **Google AI Ultra** *(High-end)* | **`G4`** / **`H100`** + background execution | Required for `G4` / `H100` GPUs, fastest renders (including **MiniMax H3**), and extended background execution. |
+
+### Quick Setup
+
+1. **Python 3.10+** and a qualifying **Google Colab / Google AI** plan from the table above.
 2. **Install & authenticate [`google-colab-cli`](https://github.com/googlecolab/google-colab-cli)**:
    ```bash
    # Option A: uv (recommended)
@@ -73,7 +83,7 @@ comfy_colab/
 │   ├── download_qwen21.py       # CPU Colab downloader for Qwen-Image-2.1
 │   └── download_video_models.py # CPU Colab downloader for Wan 2.2 / MiniMax H3 / Civitai
 ├── docs/
-│   └── images/                  # Beginner walkthrough screenshots used in README
+│   └── images/                  # README walkthrough screenshots + image-result.png showcase output
 ├── workflows/
 │   └── 3in1_switch.json         # Browser ComfyUI 3-in-1 lazy-switch workflow
 ├── image.png                    # Optional sample input image for quick testing
@@ -94,7 +104,7 @@ comfy_colab/
 | `colab/download_video_models.py` | Cheap CPU Colab downloader for MiniMax H3, Wan 2.2, and optional Civitai LoRAs/models into Drive |
 | `cli/notify.py` | Zero-dependency Windows 10/11 desktop toast + chime helper (gracefully no-ops on macOS/Linux) |
 | `workflows/3in1_switch.json` | Optional browser ComfyUI 3-in-1 lazy-switch workflow (FLUX / Illustrious / Z-Image) |
-| `docs/images/` | Beginner walkthrough screenshots displayed in `README.md` and `README.zh-CN.md` |
+| `docs/images/` | Beginner walkthrough screenshots and Before/After showcase output (`image-result.png`) displayed in `README.md` and `README.zh-CN.md` |
 | `image.png` | Optional sample input image at the repository root for quick-testing `cli/image.py` |
 | `assets/`, `images/`, `videos/`, `train_data/`, `trained_loras/` | Pre-created local workspace & output folders (tracked via `.gitkeep`; all user files ignored by `.gitignore`) |
 
@@ -133,11 +143,17 @@ New to `comfy_colab`? Here is the full 4-command terminal walkthrough from a col
 
 4. **Run your first image edit from your local terminal**:
    ```bash
-   python cli/image.py --image "image.png" --prompt "Keep the person's face, hair, and pose identical, change her outfit to a red cashmere sweater"
+   python cli/image.py --image "image.png" --prompt "Keep the person's face, hair, and pose identical, change her bikini to red bikini"
    ```
    Replace `--prompt` with any English or Chinese edit instruction; the finished PNG automatically downloads to `images/`.
 
    ![Step 4: Run cli/image.py against image.png](./docs/images/step4_run_image.png)
+
+**Before / After Showcase**:
+
+| Input (`image.png`) | Output (`docs/images/image-result.png`) |
+| :---: | :---: |
+| <img src="./image.png" alt="Sample input image" width="320" /> | <img src="./docs/images/image-result.png" alt="Sample edited output" width="320" /> |
 
 ---
 

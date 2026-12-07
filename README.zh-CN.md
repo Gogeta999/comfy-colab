@@ -24,7 +24,17 @@
 
 ## 1. 前置条件与快速安装
 
-1. **Python 3.10+** 与 **Google Colab 账号**（建议使用 Colab Pro / 算力点以分配 `L4`、`A100` 或 `G4` GPU）。
+### Google Colab / Google AI 最低订阅要求
+
+| 订阅方案 | 可用 GPU | 适用场景与云盘空间说明 |
+| --- | --- | --- |
+| **Colab 免费版** *（不够用）* | 仅 T4（15 GB 显存） | 无法申请 `L4` / `A100` GPU，且默认 15 GB Google Drive 存不下完整模型包。 |
+| **Colab Pay As You Go**（按量购买算力点）/ **Colab Pro** / **Google AI Pro** *（最低可用）* | **`L4`（24 GB）** 与 **`A100`（40/80 GB）** | 运行 **Qwen-Image-2.1**、**Wan 2.2 14B 图生视频** 与 **角色 LoRA 微调** 的最低要求。**Google AI Pro** 是最省心的一站式方案（自带 Colab 算力点 + **2 TB Google Drive**）；单独使用 **Colab Pay As You Go** 或 **Colab Pro** 时还需备足 Drive 空间（仅存 Qwen-Image-2.1 需约 20 GB；若同时存放 Wan 2.2 + MiniMax H3 需 **100 GB+ Google One** 存储空间）。 |
+| **Colab Pro+** / **Google AI Ultra** *（进阶高速）* | **`G4`** / **`H100`** + 后台持续运行 | 申请 `G4` / `H100` GPU、追求最快出片速度（含 **MiniMax H3**）及后台持续运行所需方案。 |
+
+### 快速安装
+
+1. **Python 3.10+** 与满足上表要求的 **Google Colab / Google AI** 订阅账号。
 2. **安装并登录 [`google-colab-cli`](https://github.com/googlecolab/google-colab-cli)**：
    ```bash
    # 方式 A：使用 uv（推荐）
@@ -73,7 +83,7 @@ comfy_colab/
 │   ├── download_qwen21.py       # 便宜 CPU 机下载 Qwen-Image-2.1 权重
 │   └── download_video_models.py # 便宜 CPU 机下载 Wan 2.2 / MiniMax H3 / Civitai 权重
 ├── docs/
-│   └── images/                  # README 新手图文演示截图
+│   └── images/                  # README 新手图文演示截图与 image-result.png 效果展示图
 ├── workflows/
 │   └── 3in1_switch.json         # 网页端 ComfyUI 三合一懒加载切换工作流
 ├── image.png                    # 可选示例原图，便于快速测试改图命令
@@ -94,7 +104,7 @@ comfy_colab/
 | `colab/download_video_models.py` | 用便宜 CPU Colab 一键下载 MiniMax H3 / Wan 2.2 视频模型及可选 Civitai LoRA 进 Drive |
 | `cli/notify.py` | 零依赖 Windows 10/11 桌面通知弹窗 + 完成提示音模块（非 Windows 自动跳过） |
 | `workflows/3in1_switch.json` | 网页端 ComfyUI 三合一（FLUX / Illustrious / Z-Image）懒加载切换工作流 |
-| `docs/images/` | `README.md` 与 `README.zh-CN.md` 使用的新手图文演示截图 |
+| `docs/images/` | `README.md` 与 `README.zh-CN.md` 使用的新手图文演示截图及前后对比效果图（`image-result.png`） |
 | `image.png` | 仓库根目录的可选示例原图，方便首次上手快速测试 `cli/image.py` |
 | `assets/`、`images/`、`videos/`、`train_data/`、`trained_loras/` | 预建本地工作区与输出目录（通过 `.gitkeep` 保留空目录，所有个人素材与成品均由 `.gitignore` 忽略） |
 
@@ -139,11 +149,17 @@ cd comfy_colab
 
 4. **在本地终端运行第一条改图命令**：
    ```bash
-   python cli/image.py --image "image.png" --prompt "保持人物的脸部特征、发型和姿势完全不变，把她的衣服换成红色羊绒毛衣"
+   python cli/image.py --image "image.png" --prompt "Keep the person's face, hair, and pose identical, change her bikini to red bikini"
    ```
    将 `--prompt` 替换为任意中文或英文指令，渲染完成后成品 PNG 会自动下载到本地 `images/` 目录。
 
    ![第 4 步：使用 image.png 运行 cli/image.py](./docs/images/step4_run_image.png)
+
+**改图前后效果对比**：
+
+| 原图（`image.png`） | 效果图（`docs/images/image-result.png`） |
+| :---: | :---: |
+| <img src="./image.png" alt="示例原图" width="320" /> | <img src="./docs/images/image-result.png" alt="示例改图效果" width="320" /> |
 
 ---
 
