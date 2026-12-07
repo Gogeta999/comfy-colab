@@ -38,6 +38,12 @@ jobs.txt
 *.mp3
 *.flac
 
+# Allow README walkthrough screenshots and root sample image.png
+!docs/images/
+!docs/images/*.png
+!docs/images/*.jpg
+!/image.png
+
 # Model weights and archives
 *.safetensors
 *.ckpt

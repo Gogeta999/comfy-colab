@@ -72,8 +72,11 @@ comfy_colab/
 │   ├── train_lora.py            # ostris/ai-toolkit remote LoRA trainer
 │   ├── download_qwen21.py       # CPU Colab downloader for Qwen-Image-2.1
 │   └── download_video_models.py # CPU Colab downloader for Wan 2.2 / MiniMax H3 / Civitai
+├── docs/
+│   └── images/                  # Beginner walkthrough screenshots used in README
 ├── workflows/
 │   └── 3in1_switch.json         # Browser ComfyUI 3-in-1 lazy-switch workflow
+├── image.png                    # Optional sample input image for quick testing
 ├── assets/                      # Batch input folder (pre-created via .gitkeep)
 ├── images/                      # Rendered image outputs (pre-created via .gitkeep)
 ├── videos/                      # Rendered video outputs (pre-created via .gitkeep)
@@ -91,6 +94,8 @@ comfy_colab/
 | `colab/download_video_models.py` | Cheap CPU Colab downloader for MiniMax H3, Wan 2.2, and optional Civitai LoRAs/models into Drive |
 | `cli/notify.py` | Zero-dependency Windows 10/11 desktop toast + chime helper (gracefully no-ops on macOS/Linux) |
 | `workflows/3in1_switch.json` | Optional browser ComfyUI 3-in-1 lazy-switch workflow (FLUX / Illustrious / Z-Image) |
+| `docs/images/` | Beginner walkthrough screenshots displayed in `README.md` and `README.zh-CN.md` |
+| `image.png` | Optional sample input image at the repository root for quick-testing `cli/image.py` |
 | `assets/`, `images/`, `videos/`, `train_data/`, `trained_loras/` | Pre-created local workspace & output folders (tracked via `.gitkeep`; all user files ignored by `.gitignore`) |
 
 > **Encoding convention**: All remote Colab scripts executed via `colab exec -f` (`colab/*.py`) are strictly **100% pure ASCII** so `google-colab-cli` never hits locale decode errors on Windows (e.g., GBK).
@@ -98,6 +103,43 @@ comfy_colab/
 ---
 
 ## 3. Daily Usage
+
+### Visual Quickstart
+
+New to `comfy_colab`? Here is the full 4-command terminal walkthrough from a cold start to your first edited image using the optional sample [`image.png`](./image.png):
+
+1. **Create a Colab GPU session (`L4`)**:
+   ```bash
+   colab new -s vid-gpu --gpu L4
+   ```
+
+   ![Step 1: Create a new Colab L4 GPU session](./docs/images/step1_new_session.png)
+
+2. **Mount Google Drive (`AI_Model/`)**:
+   ```bash
+   colab drivemount -s vid-gpu
+   ```
+   Complete the browser OAuth prompt and press `Enter` in the terminal until `Mounted at /content/drive` appears.
+
+   ![Step 2: Authorize and mount Google Drive](./docs/images/step2_drivemount.jpg)
+
+3. **Boot the no-UI ComfyUI API server & preload models**:
+   ```bash
+   colab exec -s vid-gpu --timeout 0 -f colab/server.py
+   ```
+   Wait until `ComfyUI API is READY at http://127.0.0.1:8188` and `Server is ready! Run cli/image.py or cli/video.py from your PC.` appear.
+
+   ![Step 3: Boot the ComfyUI API server on Colab](./docs/images/step3_server_boot.png)
+
+4. **Run your first image edit from your local terminal**:
+   ```bash
+   python cli/image.py --image "image.png" --prompt "Keep the person's face, hair, and pose identical, change her outfit to a red cashmere sweater"
+   ```
+   Replace `--prompt` with any English or Chinese edit instruction; the finished PNG automatically downloads to `images/`.
+
+   ![Step 4: Run cli/image.py against image.png](./docs/images/step4_run_image.png)
+
+---
 
 ### Step 1: Boot Colab & Start the No-UI Engine
 

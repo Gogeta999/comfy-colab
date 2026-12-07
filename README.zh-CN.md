@@ -72,8 +72,11 @@ comfy_colab/
 │   ├── train_lora.py            # ostris/ai-toolkit 远端 LoRA 训练器
 │   ├── download_qwen21.py       # 便宜 CPU 机下载 Qwen-Image-2.1 权重
 │   └── download_video_models.py # 便宜 CPU 机下载 Wan 2.2 / MiniMax H3 / Civitai 权重
+├── docs/
+│   └── images/                  # README 新手图文演示截图
 ├── workflows/
 │   └── 3in1_switch.json         # 网页端 ComfyUI 三合一懒加载切换工作流
+├── image.png                    # 可选示例原图，便于快速测试改图命令
 ├── assets/                      # 批量改图输入目录（通过 .gitkeep 预建）
 ├── images/                      # 生图 / 改图成品输出目录（通过 .gitkeep 预建）
 ├── videos/                      # 视频成品输出目录（通过 .gitkeep 预建）
@@ -91,6 +94,8 @@ comfy_colab/
 | `colab/download_video_models.py` | 用便宜 CPU Colab 一键下载 MiniMax H3 / Wan 2.2 视频模型及可选 Civitai LoRA 进 Drive |
 | `cli/notify.py` | 零依赖 Windows 10/11 桌面通知弹窗 + 完成提示音模块（非 Windows 自动跳过） |
 | `workflows/3in1_switch.json` | 网页端 ComfyUI 三合一（FLUX / Illustrious / Z-Image）懒加载切换工作流 |
+| `docs/images/` | `README.md` 与 `README.zh-CN.md` 使用的新手图文演示截图 |
+| `image.png` | 仓库根目录的可选示例原图，方便首次上手快速测试 `cli/image.py` |
 | `assets/`、`images/`、`videos/`、`train_data/`、`trained_loras/` | 预建本地工作区与输出目录（通过 `.gitkeep` 保留空目录，所有个人素材与成品均由 `.gitignore` 忽略） |
 
 > **编码约定**：所有通过 `colab exec -f` 发送到远端执行的脚本（`colab/*.py`）均保持 **100% 纯 ASCII**，以避免中文 Windows 默认 GBK 编码下 `google-colab-cli` 读取文件报错。
@@ -104,6 +109,43 @@ comfy_colab/
 ```bash
 cd comfy_colab
 ```
+
+### 新手图文演示
+
+第一次上手？下面展示从冷启动 Colab GPU 到使用仓库自带示例图 [`image.png`](./image.png) 跑通第一条改图命令的完整 4 步终端流程：
+
+1. **申请 Colab GPU 实例（`L4`）**：
+   ```bash
+   colab new -s vid-gpu --gpu L4
+   ```
+
+   ![第 1 步：创建 Colab L4 GPU 会话](./docs/images/step1_new_session.png)
+
+2. **挂载 Google Drive（`AI_Model/`）**：
+   ```bash
+   colab drivemount -s vid-gpu
+   ```
+   按终端提示在浏览器中完成 Google 授权，回到终端按回车，直到出现 `Mounted at /content/drive`。
+
+   ![第 2 步：授权并挂载 Google Drive](./docs/images/step2_drivemount.jpg)
+
+3. **启动远端无 UI ComfyUI 引擎并预热模型**：
+   ```bash
+   colab exec -s vid-gpu --timeout 0 -f colab/server.py
+   ```
+   等待输出 `ComfyUI API is READY at http://127.0.0.1:8188` 与 `Server is ready! Run cli/image.py or cli/video.py from your PC.` 即可开始出图。
+
+   ![第 3 步：启动 Colab 无 UI ComfyUI API 服务](./docs/images/step3_server_boot.png)
+
+4. **在本地终端运行第一条改图命令**：
+   ```bash
+   python cli/image.py --image "image.png" --prompt "保持人物的脸部特征、发型和姿势完全不变，把她的衣服换成红色羊绒毛衣"
+   ```
+   将 `--prompt` 替换为任意中文或英文指令，渲染完成后成品 PNG 会自动下载到本地 `images/` 目录。
+
+   ![第 4 步：使用 image.png 运行 cli/image.py](./docs/images/step4_run_image.png)
+
+---
 
 ### ① 开机并启动无 UI 引擎（每次新开机跑一次）
 
