@@ -227,6 +227,13 @@ python cli/image.py --image "image.png" --prompt "Keep the person's face, hair, 
 cd comfy_colab
 ```
 
+> [!TIP]
+> **新手推荐使用智能引导启动器（支持中英文一键切换）**：自动检测 `colab` 环境、活跃会话与 `.env` 密钥状态，用 `1、2、3` 编号手把手引导你完成首次模型下载、启动 GPU、打开漫画工作台、生图/生视频与一键关机：
+> ```bash
+> python cli/start.py            # 启动后可按 1/2 选语言，主菜单按 L 随时中英文切换
+> python cli/start.py --lang zh  # 直接以简体中文进入
+> ```
+
 ### ① 开机并启动无 UI 引擎
 
 > [!TIP]
@@ -502,6 +509,7 @@ comfy_colab/
 │   └── workflows/
 │       └── ci.yml               # GitHub Actions CI（Python 3.10/3.12 校验、单元测试与 gitleaks 扫描）
 ├── cli/                         # 本地 CLI 与轻量工作台入口（仅使用 Python 标准库）
+│   ├── start.py                 # 中英文智能引导启动器（1/2/3 编号向导，随时按 L 切换语言）
 │   ├── image.py                 # Qwen-Image-2.1 文生图 / 改图 / 批量 / LoRA
 │   ├── video.py                 # Wan 2.2 14B 图生视频 & MiniMax H3 文生/图生 + 立体声
 │   ├── train_lora.py            # Qwen-Image-2.1 角色 LoRA 微调
@@ -524,7 +532,8 @@ comfy_colab/
 │   └── ci_check.py              # 纯标准库仓库校验脚本（语法、ASCII 门禁、资源、链接与卫生检查）
 ├── tests/
 │   ├── test_core.py             # 纯标准库离线单元测试（下载器、批量 CLI、UI 与渲染辅助函数）
-│   └── test_manga.py            # 纯标准库离线单元测试（漫画 CLI、预设防串色、工作流图与 Web 工作台）
+│   ├── test_manga.py            # 纯标准库离线单元测试（漫画 CLI、预设防串色、工作流图与 Web 工作台）
+│   └── test_start.py            # 纯标准库离线单元测试（中英文智能启动器、密钥脱敏与命令生成）
 ├── workflows/
 │   └── 3in1_switch.json         # 网页端 ComfyUI 三合一懒加载切换工作流
 ├── image.png                    # 可选示例原图，便于快速测试改图命令
@@ -539,6 +548,7 @@ comfy_colab/
 | 文件 / 目录 | 作用 |
 | :--- | :--- |
 | `colab/server.py` | 在 Colab 上安装/更新 ComfyUI，挂载 `AI_Model/`，预热本地 SSD 模型并后台启动 `:8188` 无 UI 服务 |
+| `cli/start.py` | 中英文智能引导启动器（`1/2/3` 编号菜单）：自动检测会话与 `.env`，一步步引导首次模型下载、开机预热、启动漫画工作台、出图/出视频与关机省算力点 |
 | `cli/image.py` + `colab/render_image.py` | 本地入口 & 远端渲染器：**Qwen-Image-2.1 Omni**（文生图 / 多图精准指令改图 / 批量处理 / 挂载自训 LoRA） |
 | `cli/train_lora.py` + `colab/train_lora.py` | 本地入口 & 远端训练器：**Qwen-Image-2.1 角色 LoRA 微调**（VLM 自动打标 + 分步对比图 + Loss 曲线） |
 | `cli/video.py` + `colab/render_video.py` | 本地入口 & 远端渲染器：**Wan 2.2 14B I2V**（支持 4 步加速与双 LoRA）与 **MiniMax H3**（文生/图生 + 原生立体声） |

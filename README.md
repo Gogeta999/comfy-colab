@@ -222,6 +222,13 @@ All models live under Google Drive `MyDrive/AI_Model/` (auto-mapped via `extra_m
 
 ## ⚡ Daily Usage
 
+> [!TIP]
+> **New here or prefer a numbered menu?** Run the interactive bilingual (**English / 简体中文**) smart launcher anytime—it checks your `colab` CLI, active sessions, `.env` tokens, and walks you step-by-step through first-time downloads, booting GPUs, Manga Studio, image/video generation, and stopping GPUs:
+> ```bash
+> python cli/start.py            # interactive language picker (1. 简体中文 / 2. English)
+> python cli/start.py --lang en  # start directly in English (press L anytime to switch)
+> ```
+
 ### 1 · Boot Colab & Start the No-UI Engine
 
 > [!TIP]
@@ -489,6 +496,7 @@ comfy_colab/
 │   └── workflows/
 │       └── ci.yml               # GitHub Actions CI (Python 3.10/3.12 checks, unit tests, gitleaks)
 ├── cli/                         # Local CLI & lightweight studio entry points (Python stdlib only)
+│   ├── start.py                 # Interactive bilingual (ZH/EN) smart start wizard (1/2/3 menu)
 │   ├── image.py                 # Qwen-Image-2.1 T2I / I2I Edit / Batch / LoRA
 │   ├── video.py                 # Wan 2.2 14B I2V & MiniMax H3 T2V/I2V + stereo audio
 │   ├── train_lora.py            # Qwen-Image-2.1 Character LoRA fine-tuning
@@ -511,7 +519,8 @@ comfy_colab/
 │   └── ci_check.py              # Stdlib-only repo checks (syntax, ASCII gate, assets, links, hygiene)
 ├── tests/
 │   ├── test_core.py             # Stdlib unittest suite for downloader, batch CLI, UI, and renderer
-│   └── test_manga.py            # Stdlib unittest suite for manga CLI, presets, graph, and Web Studio
+│   ├── test_manga.py            # Stdlib unittest suite for manga CLI, presets, graph, and Web Studio
+│   └── test_start.py            # Stdlib unittest suite for bilingual smart start launcher
 ├── workflows/
 │   └── 3in1_switch.json         # Browser ComfyUI 3-in-1 lazy-switch workflow
 ├── image.png                    # Optional sample input image for quick testing
@@ -526,6 +535,7 @@ comfy_colab/
 | File / Folder | Purpose |
 | --- | --- |
 | `colab/server.py` | Installs/updates ComfyUI on Colab, mounts `AI_Model/`, preloads models to local SSD, and launches the no-UI `:8188` API server |
+| `cli/start.py` | Interactive bilingual (**English / 简体中文**) guided start launcher (`1/2/3` menu for first-time model downloads, GPU boot, Manga Studio, image/video/LoRA, and shutdown) |
 | `cli/image.py` + `colab/render_image.py` | Local CLI & Colab worker for **Qwen-Image-2.1 Omni** (T2I, multi-image precision editing, folder/list batching, custom LoRA stacking) |
 | `cli/train_lora.py` + `colab/train_lora.py` | Local CLI & Colab trainer for **Qwen-Image-2.1 Character LoRA** via `ostris/ai-toolkit` (VLM auto-captioning, stepped comparison grid, loss curve) |
 | `cli/video.py` + `colab/render_video.py` | Local CLI & Colab worker for **Wan 2.2 14B I2V** (4-step turbo + dual LoRA) and **MiniMax H3** (T2V/I2V + native stereo audio) |
