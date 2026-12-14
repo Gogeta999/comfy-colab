@@ -190,6 +190,7 @@ python cli/image.py --image "image.png" --prompt "Keep the person's face, hair, 
 | **Image-to-Video (I2V)** | **Wan 2.2 14B I2V** (4-step LightX2V dual LoRA) | `L4` (24 GB) / `A100` | ~36.5 GB (6 base files) | `cli/video.py --mode wan22` + `colab/render_video.py` |
 | **Text/Image-to-Video + Stereo Audio** | **MiniMax H3** (33B, native 24fps stereo audio) | `A100` / `G4` / `H100` | ~36.3 GB (6 base files) | `cli/video.py --mode minimax` + `colab/render_video.py` |
 | **Character LoRA Fine-Tuning** | **Qwen-Image-2.1** via `ostris/ai-toolkit` | `L4` (24 GB) / `A100` | Uses Qwen-Image-2.1 base | `cli/train_lora.py` + `colab/train_lora.py` |
+| **Serialized Manga CLI & Web Studio** | **Illustrious / SDXL** (`Manga-Vision-IL-V1` + manga LoRAs + optional Qwen-2.1 refine) | `L4` (24 GB) / `A100` | ~7.9 GB (1 ckpt + 3 LoRAs) | `cli/manga.py` + `cli/manga_web.py` + `colab/render_manga.py` |
 | **Optional Browser 3-in-1 Workflow** | **FLUX / Illustrious / Z-Image** lazy-switch | `L4` / `A100` | Varies by checkpoint | `workflows/3in1_switch.json` |
 
 <details>
@@ -240,6 +241,7 @@ colab exec -s vid-gpu --timeout 0 -f colab/server.py
 | --- | --- |
 | `--env PRELOAD=none` | Skip SSD preloading completely |
 | `--env PRELOAD=wan22` | Preload Wan 2.2 14B only |
+| `--env PRELOAD=manga` | Preload Illustrious/SDXL manga checkpoint + LoRAs (combine with `qwen` via `PRELOAD=manga,qwen`) |
 | `--env PRELOAD=qwen,wan22,minimax` | Also preload MiniMax H3 (`A100` / `G4`) |
 | `--env PRELOAD_FROM_DRIVE=1` | Force Google Drive copy instead of HuggingFace CDN |
 | `--env HF_TOKEN=hf_xxx` | Optional HuggingFace token to avoid shared Colab IP rate limits |
@@ -392,7 +394,31 @@ When finished, stop the training runtime to destroy `/content/train_data/` and s
 colab stop -s train-gpu
 ```
 
-### 5 · Optional Private Web UI Mode (`cli/ui.py`)
+### 5 · Serialized Manga CLI & Local Manga Web Studio (`cli/manga.py` + `cli/manga_web.py`)
+
+Organize ongoing manga into local **Project → Episode → Page** workspaces under `manga_projects/` (strictly gitignored except `.gitkeep`, never written to Google Drive unless `--save-drive`) and render on your remote Colab GPU using Illustrious/SDXL checkpoints & LoRAs (`Manga-Vision-IL-V1`, `Manga_Mode_Illustrious`, `Monochrome_Comic_IL2.0`, `BandW-Manga`) plus optional **Qwen-Image-2.1** page refinement.
+
+1. **Boot Colab with manga SSD preload** (add `,qwen` if you also want Qwen-Image-2.1 local polish):
+   ```bash
+   colab exec -s vid-gpu --env PRELOAD=manga --timeout 0 -f colab/server.py
+   ```
+2. **Option A — Local Lightweight Manga Web Studio** (`127.0.0.1:8788`, zero npm/Node, zero VPS/Cloudflare):
+   ```bash
+   python cli/manga_web.py
+   ```
+   Provides a 3-column dark studio: Project/Episode & character library on the left, page script editor with 3 built-in anti-color-bleed presets (**Pure B&W**, **Spot Color / Selective Color**, **Multi-Panel Comic Page**) + LoRA sliders + Qwen-2.1 refine in the center, and a live Colab log + episode gallery with **Before/After `_history/` comparison** on the right.
+3. **Option B — Manga CLI (`cli/manga.py`)**:
+   ```bash
+   python cli/manga.py init-project cyber_noir --title "Cyber Noir"
+   python cli/manga.py new-episode cyber_noir ep01 --title "Rainy Night" --pages 0
+   python cli/manga.py add-page cyber_noir ep01 --preset bw -p "1girl standing on a rainy Tokyo rooftop, dramatic wind"
+   python cli/manga.py add-page cyber_noir ep01 --preset spot_color --accent "glowing red eyes, crimson scarf" -p "close-up dramatic gaze"
+   python cli/manga.py render cyber_noir ep01              # batch render unrendered pages (auto-skips finished)
+   python cli/manga.py render cyber_noir ep01 --page p002 --reroll
+   python cli/manga.py render cyber_noir ep01 --page p002 --refine "Fix hand fingers and sharpen screentone shading"
+   ```
+
+### 6 · Optional Private Web UI Mode (`cli/ui.py`)
 
 Want to tweak nodes visually or load [`workflows/3in1_switch.json`](./workflows/3in1_switch.json) in your browser? Since `colab/server.py` already runs the full ComfyUI server on remote `:8188`, `cli/ui.py` opens a **private local SSH port forward** via `google-colab-cli`'s native `colab ssh --proxy-mode` (zero Cloudflare/ngrok tunnels, zero public URLs):
 
@@ -406,7 +432,7 @@ python cli/ui.py --force         # clear stale Colab SSH sessions if HTTP 429 oc
 - Automatically manages a dedicated passwordless ed25519 key (`~/.ssh/comfy_colab_ed25519`, or pass `-i <key>`).
 - Press `Ctrl+C` anytime to close only the local UI tunnel—your Colab GPU runtime stays running.
 
-### 6 · Stop Your GPU Runtime
+### 7 · Stop Your GPU Runtime
 
 Always shut down when done to save Colab compute units:
 
@@ -462,15 +488,19 @@ comfy_colab/
 ├── .github/
 │   └── workflows/
 │       └── ci.yml               # GitHub Actions CI (Python 3.10/3.12 checks, unit tests, gitleaks)
-├── cli/                         # Local CLI entry points (Python stdlib only)
+├── cli/                         # Local CLI & lightweight studio entry points (Python stdlib only)
 │   ├── image.py                 # Qwen-Image-2.1 T2I / I2I Edit / Batch / LoRA
 │   ├── video.py                 # Wan 2.2 14B I2V & MiniMax H3 T2V/I2V + stereo audio
 │   ├── train_lora.py            # Qwen-Image-2.1 Character LoRA fine-tuning
+│   ├── manga.py                 # Serialized manga Project/Episode/Page manager & Colab CLI
+│   ├── manga_web.py             # Local lightweight Manga Web Studio (127.0.0.1:8788 -> Colab GPU)
+│   ├── manga_web_ui.html        # Self-contained dark-mode Manga Studio frontend
 │   ├── ui.py                    # Private local SSH port-forward to ComfyUI Web UI (:8188)
 │   └── notify.py                # Windows 10/11 desktop toast + chime (no-op on macOS/Linux)
 ├── colab/                       # Remote Colab scripts (100% pure ASCII)
 │   ├── server.py                # ComfyUI setup, SSD preloader, :8188 no-UI API
 │   ├── render_image.py          # Qwen-Image-2.1 remote worker
+│   ├── render_manga.py          # Illustrious/SDXL manga page remote worker
 │   ├── render_video.py          # Wan 2.2 & MiniMax H3 remote worker
 │   ├── train_lora.py            # ostris/ai-toolkit remote LoRA trainer
 │   ├── download_qwen21.py       # CPU Colab downloader for Qwen-Image-2.1
@@ -480,7 +510,8 @@ comfy_colab/
 ├── scripts/
 │   └── ci_check.py              # Stdlib-only repo checks (syntax, ASCII gate, assets, links, hygiene)
 ├── tests/
-│   └── test_core.py             # Stdlib unittest suite for downloader, batch CLI, and renderer helpers
+│   ├── test_core.py             # Stdlib unittest suite for downloader, batch CLI, UI, and renderer
+│   └── test_manga.py            # Stdlib unittest suite for manga CLI, presets, graph, and Web Studio
 ├── workflows/
 │   └── 3in1_switch.json         # Browser ComfyUI 3-in-1 lazy-switch workflow
 ├── image.png                    # Optional sample input image for quick testing
@@ -488,7 +519,8 @@ comfy_colab/
 ├── images/                      # Rendered image outputs (pre-created via .gitkeep)
 ├── videos/                      # Rendered video outputs (pre-created via .gitkeep)
 ├── train_data/                  # LoRA training photo folder (pre-created via .gitkeep)
-└── trained_loras/               # Trained LoRA artifacts & comparison grids (pre-created via .gitkeep)
+├── trained_loras/               # Trained LoRA artifacts & comparison grids (pre-created via .gitkeep)
+└── manga_projects/              # Serialized manga projects & episodes (pre-created via .gitkeep)
 ```
 
 | File / Folder | Purpose |
@@ -497,6 +529,7 @@ comfy_colab/
 | `cli/image.py` + `colab/render_image.py` | Local CLI & Colab worker for **Qwen-Image-2.1 Omni** (T2I, multi-image precision editing, folder/list batching, custom LoRA stacking) |
 | `cli/train_lora.py` + `colab/train_lora.py` | Local CLI & Colab trainer for **Qwen-Image-2.1 Character LoRA** via `ostris/ai-toolkit` (VLM auto-captioning, stepped comparison grid, loss curve) |
 | `cli/video.py` + `colab/render_video.py` | Local CLI & Colab worker for **Wan 2.2 14B I2V** (4-step turbo + dual LoRA) and **MiniMax H3** (T2V/I2V + native stereo audio) |
+| `cli/manga.py` + `cli/manga_web.py` + `colab/render_manga.py` | Serialized **Manga CLI & Local Web Studio** (`127.0.0.1:8788`) for Illustrious/SDXL manga models (3 presets, character library, `_history/` compare, Qwen-2.1 refine) |
 | `colab/download_qwen21.py` | Cheap CPU Colab downloader for the Qwen-Image-2.1 Omni bundle (5 files, ~17.4 GB) into Drive |
 | `colab/download_video_models.py` | Cheap CPU Colab downloader for MiniMax H3, Wan 2.2, and optional Civitai LoRAs/models into Drive |
 | `cli/ui.py` | Optional private Web UI launcher: forwards remote Colab ComfyUI `:8188` to local `http://127.0.0.1:8188` via native `colab ssh --proxy-mode` (no public tunnels) |
@@ -506,7 +539,7 @@ comfy_colab/
 | `scripts/ci_check.py` + `tests/test_core.py` | Zero-dependency repository validator (syntax, `colab/*.py` pure-ASCII gate, JSON/TOML/SVG, links, workspace hygiene) and offline unit tests |
 | `docs/images/` | Beginner walkthrough screenshots, SVG branding/architecture graphics (`logo.svg`, `architecture.svg`), and Before/After showcase output (`image-result.png`) |
 | `image.png` | Optional sample input image at the repository root for quick-testing `cli/image.py` |
-| `assets/`, `images/`, `videos/`, `train_data/`, `trained_loras/` | Pre-created local workspace & output folders (tracked via `.gitkeep`; all user files ignored by `.gitignore`) |
+| `assets/`, `images/`, `videos/`, `train_data/`, `trained_loras/`, `manga_projects/` | Pre-created local workspace & output folders (tracked via `.gitkeep`; all user files ignored by `.gitignore`) |
 
 > [!NOTE]
 > **100% pure ASCII encoding convention**: All remote Colab scripts executed via `colab exec -f` (`colab/*.py`) are strictly **100% pure ASCII** so `google-colab-cli` never hits locale decode errors on Windows (e.g., GBK).

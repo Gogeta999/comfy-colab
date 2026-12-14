@@ -26,6 +26,7 @@ TEXT_EXTENSIONS = {
     ".toml",
     ".svg",
     ".txt",
+    ".html",
 }
 
 TEXT_FILENAMES = {
@@ -41,6 +42,7 @@ WORKSPACE_DIRS = (
     "videos",
     "train_data",
     "trained_loras",
+    "manga_projects",
 )
 
 README_FILES = ("README.md", "README.zh-CN.md")
@@ -243,7 +245,7 @@ def check_readme_links(tracked: list[str]) -> tuple[bool, str, list[str]]:
 
 
 def check_workspace_privacy(tracked: list[str]) -> tuple[bool, str, list[str]]:
-    """Check 7: Confirm 5 workspace dirs track only .gitkeep and no user files."""
+    """Check 7: Confirm 6 workspace dirs track only .gitkeep and no user files."""
     errors: list[str] = []
     tracked_set = set(tracked)
 

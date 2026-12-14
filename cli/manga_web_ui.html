@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Comfy Colab · Manga Studio</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a21;
+    --panel-2: #1e222b;
+    --border: #2b313f;
+    --text: #e6eaf2;
+    --muted: #8e98ab;
+    --accent: #f59e0b;
+    --accent-dim: rgba(245, 158, 11, 0.16);
+    --ok: #10b981;
+    --danger: #ef4444;
+    --info: #3b82f6;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    font-size: 13px; line-height: 1.45;
+  }
+  button, input, select, textarea {
+    font: inherit; color: var(--text);
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 8px;
+  }
+  button {
+    cursor: pointer; transition: background 0.15s, border-color 0.15s, opacity 0.15s;
+    display: inline-flex; align-items: center; gap: 5px; justify-content: center;
+  }
+  button:hover { border-color: #4b556b; background: #262c38; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary { background: var(--accent); color: #111; border-color: var(--accent); font-weight: 600; }
+  button.primary:hover { background: #fbbf24; }
+  button.ok { background: rgba(16, 185, 129, 0.18); border-color: var(--ok); color: #6ee7b7; }
+  button.danger { background: rgba(239, 68, 68, 0.16); border-color: var(--danger); color: #fca5a5; }
+  button.small { padding: 3px 7px; font-size: 12px; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  textarea { resize: vertical; width: 100%; }
+
+  .app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .topbar {
+    display: flex; align-items: center; gap: 12px; padding: 8px 14px;
+    background: var(--panel); border-bottom: 1px solid var(--border); flex-shrink: 0;
+    flex-wrap: wrap;
+  }
+  .brand { font-weight: 700; font-size: 15px; letter-spacing: 0.2px; display: flex; align-items: center; gap: 8px; }
+  .brand-badge {
+    background: var(--accent-dim); color: var(--accent); border: 1px solid rgba(245,158,11,0.4);
+    font-size: 11px; padding: 1px 6px; border-radius: 99px; font-weight: 600;
+  }
+  .spacer { flex: 1; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 99px; font-size: 12px;
+    background: var(--panel-2); border: 1px solid var(--border);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+  .dot.warn { background: var(--accent); }
+  .dot.err { background: var(--danger); }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 290px minmax(420px, 1fr) 360px;
+    flex: 1; min-height: 0;
+  }
+  .col {
+    overflow-y: auto; padding: 12px;
+    border-right: 1px solid var(--border);
+  }
+  .col:last-child { border-right: none; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 10px 12px; margin-bottom: 10px;
+  }
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px; gap: 6px;
+  }
+  .card-title { font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); }
+  .row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .row > * { min-width: 0; }
+  .grow { flex: 1; }
+  .field { margin-bottom: 8px; }
+  .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
+  .preset-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .preset-btn {
+    padding: 8px 6px; flex-direction: column; gap: 2px; border-radius: 6px;
+    background: var(--panel-2); border: 1px solid var(--border); font-size: 12px;
+  }
+  .preset-btn small { font-size: 10px; color: var(--muted); }
+  .preset-btn.active { border-color: var(--accent); background: var(--accent-dim); color: #fde68a; }
+
+  .page-strip {
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+    margin-bottom: 10px;
+  }
+  .page-chip {
+    padding: 5px 10px; border-radius: 6px; background: var(--panel-2);
+    border: 1px solid var(--border); cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px;
+  }
+  .page-chip.active { border-color: var(--accent); background: var(--accent-dim); }
+  .page-chip .st { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .page-chip .st.done { background: var(--ok); }
+  .page-chip .st.rendering { background: var(--accent); }
+  .page-chip .st.error { background: var(--danger); }
+
+  .char-pill {
+    padding: 4px 8px; border-radius: 99px; font-size: 12px;
+    background: var(--panel-2); border: 1px solid var(--border); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .char-pill.active { border-color: var(--ok); background: rgba(16,185,129,0.16); color: #a7f3d0; }
+
+  .lora-row {
+    display: grid; grid-template-columns: 20px 1fr 56px 24px;
+    gap: 6px; align-items: center; margin-bottom: 5px;
+  }
+  .lora-row input[type="number"] { padding: 3px 5px; font-size: 12px; }
+
+  .log-box {
+    background: #0a0c10; border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px; height: 190px; overflow-y: auto;
+    font-family: Consolas, "Cascadia Mono", monospace; font-size: 11px;
+    color: #c5d1e0; white-space: pre-wrap; word-break: break-word;
+  }
+
+  .gallery-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+  }
+  .thumb-card {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 6px; overflow: hidden; cursor: pointer;
+    transition: border-color 0.15s, transform 0.12s;
+  }
+  .thumb-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .thumb-card.active { border-color: var(--accent); }
+  .thumb-img-wrap {
+    aspect-ratio: 3 / 4; background: #0b0d12;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .thumb-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb-empty { color: var(--muted); font-size: 11px; text-align: center; padding: 10px; }
+  .thumb-meta {
+    padding: 5px 7px; display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: var(--muted);
+  }
+  .thumb-meta b { color: var(--text); }
+
+  .preview-box {
+    background: #0b0d12; border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px; font-family: Consolas, monospace; font-size: 11px;
+    color: #b7c3d6; white-space: pre-wrap; word-break: break-word;
+    margin-top: 6px;
+  }
+
+  .toast {
+    position: fixed; bottom: 16px; right: 16px; z-index: 999;
+    background: #1f2937; color: #f9fafb; border: 1px solid var(--accent);
+    padding: 8px 14px; border-radius: 8px; font-size: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45); display: none;
+  }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.78);
+    display: none; align-items: center; justify-content: center; z-index: 500;
+    padding: 18px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    width: min(1100px, 95vw); max-height: 92vh; display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; border-bottom: 1px solid var(--border); gap: 10px;
+  }
+  .modal-body {
+    padding: 12px; overflow: auto; flex: 1;
+    display: grid; grid-template-columns: 1fr; gap: 12px; align-items: start;
+  }
+  .modal-body.compare { grid-template-columns: 1fr 1fr; }
+  .modal-pane { text-align: center; }
+  .modal-pane img { max-width: 100%; max-height: 72vh; border-radius: 6px; border: 1px solid var(--border); }
+  .modal-pane-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+
+  .hint { font-size: 11px; color: var(--muted); }
+  details > summary { cursor: pointer; font-weight: 600; font-size: 12px; color: var(--muted); user-select: none; }
+
+  @media (max-width: 1120px) {
+    .workspace { grid-template-columns: 260px 1fr; }
+    .col:last-child { grid-column: 1 / -1; border-top: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span>Comfy Colab · Manga Studio</span>
+      <span class="brand-badge">Local 127.0.0.1</span>
+    </div>
+    <div class="row" style="margin:0;">
+      <label class="hint" for="sessionInput">Colab Session:</label>
+      <input id="sessionInput" style="width:110px;" value="vid-gpu" />
+      <span id="colabStatusPill" class="status-pill"><span class="dot"></span><span>Checking...</span></span>
+      <button class="small" id="btnCheckColab">刷新状态</button>
+    </div>
+    <div class="spacer"></div>
+    <button class="small" id="btnCopyBoot">复制 Colab 启动命令</button>
+    <button class="small" id="btnCopyUi">复制节点 UI 命令</button>
+  </header>
+
+  <main class="workspace">
+    <!-- LEFT COLUMN: Project, Episode, Characters, Project Defaults -->
+    <section class="col">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">项目 / Project</span>
+          <button class="small primary" id="btnToggleNewProject">+ 新建项目</button>
+        </div>
+        <div class="row">
+          <select id="projectSelect" class="grow"></select>
+        </div>
+        <div id="newProjectBox" style="display:none; margin-top:8px; padding-top:8px; border-top:1px solid var(--border);">
+          <div class="field"><label>项目 ID (英文/数字/_/-)</label><input id="npName" placeholder="cyber_noir" style="width:100%;" /></div>
+          <div class="field"><label>标题</label><input id="npTitle" placeholder="暗夜连载" style="width:100%;" /></div>
+          <div class="field"><label>默认底模</label><input id="npCkpt" value="Manga-Vision-IL-V1.safetensors" style="width:100%;" /></div>
+          <div class="row"><button class="small primary grow" id="btnCreateProject">创建项目</button><button class="small" id="btnCancelProject">取消</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">单话 / Episode</span>
+          <button class="small primary" id="btnToggleNewEpisode">+ 新建话</button>
+        </div>
+        <div class="row">
+          <select id="episodeSelect" class="grow"></select>
+        </div>
+        <div id="newEpisodeBox" style="display:none; margin-top:8px; padding-top:8px; border-top:1px solid var(--border);">
+          <div class="field"><label>话号 ID</label><input id="neId" placeholder="ep01" style="width:100%;" /></div>
+          <div class="field"><label>标题</label><input id="neTitle" placeholder="第一话：雨夜" style="width:100%;" /></div>
+          <div class="grid-2">
+            <div class="field"><label>初始页数</label><input id="nePages" type="number" min="1" max="50" value="4" style="width:100%;" /></div>
+            <div class="field">
+              <label>默认预设</label>
+              <select id="nePreset" style="width:100%;">
+                <option value="bw">纯黑白原稿</option>
+                <option value="spot_color">黑白局部上色</option>
+                <option value="comic_page">多格分镜页</option>
+              </select>
+            </div>
+          </div>
+          <div class="row"><button class="small primary grow" id="btnCreateEpisode">创建单话</button><button class="small" id="btnCancelEpisode">取消</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">角色设定 / Characters</span>
+          <button class="small" id="btnToggleNewChar">+ 添加角色</button>
+        </div>
+        <div id="charList" class="row" style="flex-wrap:wrap;"></div>
+        <div class="hint" style="margin-top:4px;">点击角色胶囊即可插入/取消当前页触发词与角色 LoRA。</div>
+        <div id="newCharBox" style="display:none; margin-top:8px; padding-top:8px; border-top:1px solid var(--border);">
+          <div class="field"><label>角色 ID</label><input id="ncId" placeholder="heroine_a" style="width:100%;" /></div>
+          <div class="field"><label>触发词 / 外观描述</label><input id="ncTrigger" placeholder="1girl, short black hair, scar on cheek" style="width:100%;" /></div>
+          <div class="grid-2">
+            <div class="field"><label>角色 LoRA (可选)</label><input id="ncLora" placeholder="char_a.safetensors" style="width:100%;" /></div>
+            <div class="field"><label>LoRA 权重</label><input id="ncStrength" type="number" step="0.05" value="0.8" style="width:100%;" /></div>
+          </div>
+          <div class="row"><button class="small primary grow" id="btnSaveChar">保存角色</button><button class="small" id="btnCancelChar">取消</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <details id="projDefaultsDetails" open>
+          <summary>项目默认模型与画风 (project.json)</summary>
+          <div style="margin-top:8px;">
+            <div class="field">
+              <label>默认 Checkpoint 底模</label>
+              <input id="projCkpt" list="ckptSuggestions" style="width:100%;" />
+              <datalist id="ckptSuggestions">
+                <option value="Manga-Vision-IL-V1.safetensors"></option>
+                <option value="Illustrious-XL-v2.0.safetensors"></option>
+              </datalist>
+            </div>
+            <div class="field">
+              <div class="row" style="margin-bottom:4px;">
+                <label class="grow" style="margin:0;">默认漫画 LoRA 栈</label>
+                <button class="small" id="btnAddProjLora">+ LoRA</button>
+              </div>
+              <div id="projLorasBox"></div>
+            </div>
+            <div class="field"><label>通用正提示词</label><textarea id="projBasePos" rows="2"></textarea></div>
+            <div class="field"><label>通用负提示词</label><textarea id="projBaseNeg" rows="2"></textarea></div>
+            <div class="grid-2">
+              <div class="field"><label>默认宽</label><input id="projW" type="number" step="8" style="width:100%;" /></div>
+              <div class="field"><label>默认高</label><input id="projH" type="number" step="8" style="width:100%;" /></div>
+              <div class="field"><label>默认 Steps</label><input id="projSteps" type="number" style="width:100%;" /></div>
+              <div class="field"><label>默认 CFG</label><input id="projCfg" type="number" step="0.5" style="width:100%;" /></div>
+            </div>
+            <button class="primary" id="btnSaveProject" style="width:100%;">保存项目默认设定</button>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- CENTER COLUMN: Page List + Page Script Editor -->
+    <section class="col">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">分镜页列表 / Pages</span>
+          <div class="row" style="margin:0;">
+            <button class="small" id="btnAddPage">+ 新增页</button>
+            <button class="small" id="btnMovePageUp" title="前移">←</button>
+            <button class="small" id="btnMovePageDown" title="后移">→</button>
+            <button class="small danger" id="btnDeletePage">删除当前页</button>
+          </div>
+        </div>
+        <div id="pageStrip" class="page-strip"></div>
+      </div>
+
+      <div class="card" id="pageEditorCard">
+        <div class="card-header">
+          <span class="card-title" id="editorHeading">页面编辑器</span>
+          <span class="hint" id="pageSeedInfo"></span>
+        </div>
+
+        <div class="preset-group" id="presetGroup">
+          <button class="preset-btn" data-preset="bw"><b>纯黑白原稿</b><small>网点 + 墨线 + 强压彩色</small></button>
+          <button class="preset-btn" data-preset="spot_color"><b>黑白局部上色</b><small>保留指定色，不误杀局部色</small></button>
+          <button class="preset-btn" data-preset="comic_page"><b>多格分镜页</b><small>Comic Page / Split Panels</small></button>
+        </div>
+
+        <div class="field" id="accentField">
+          <label>局部上色词 / Accent Color（仅在需要局部上色时填写，例如：red eyes, crimson scarf）</label>
+          <input id="pgAccent" placeholder="red eyes, glowing crimson katana" style="width:100%;" />
+        </div>
+
+        <div class="field">
+          <label>本页关联角色（点击切换）</label>
+          <div id="pageCharChips" class="row" style="flex-wrap:wrap; margin-bottom:2px;"></div>
+        </div>
+
+        <div class="field">
+          <label>分镜画面提示词 / Scene Prompt</label>
+          <textarea id="pgPrompt" rows="4" placeholder="1girl standing on a rainy Tokyo rooftop, dramatic wind, looking over shoulder, dynamic low angle, intense expression"></textarea>
+        </div>
+
+        <div class="field">
+          <label>附加负提示词 / Extra Negative（可选）</label>
+          <input id="pgNegExtra" placeholder="speech bubble, english text" style="width:100%;" />
+        </div>
+
+        <div class="grid-4">
+          <div class="field"><label>宽 (留空用默认)</label><input id="pgW" type="number" step="8" placeholder="896" style="width:100%;" /></div>
+          <div class="field"><label>高 (留空用默认)</label><input id="pgH" type="number" step="8" placeholder="1152" style="width:100%;" /></div>
+          <div class="field"><label>Steps</label><input id="pgSteps" type="number" placeholder="26" style="width:100%;" /></div>
+          <div class="field"><label>CFG</label><input id="pgCfg" type="number" step="0.5" placeholder="5.5" style="width:100%;" /></div>
+        </div>
+
+        <div class="row" style="flex-wrap:wrap; margin-bottom:8px;">
+          <span class="hint">尺寸快捷:</span>
+          <button class="small" data-size="896x1152">竖版 896×1152</button>
+          <button class="small" data-size="832x1216">修长 832×1216</button>
+          <button class="small" data-size="1024x1024">方图 1024×1024</button>
+          <button class="small" data-size="1152x896">横版 1152×896</button>
+          <div class="spacer"></div>
+          <label class="hint" for="pgSeed">Seed:</label>
+          <input id="pgSeed" type="number" placeholder="随机" style="width:120px;" />
+          <button class="small" id="btnLockLastSeed" title="填入上次成图的种子">锁定上次 Seed</button>
+        </div>
+
+        <details style="margin-bottom:10px;">
+          <summary>本页单独覆盖模型 / LoRA（默认继承项目设定）</summary>
+          <div style="margin-top:8px;">
+            <div class="field">
+              <label>单页 Checkpoint 覆盖（留空继承项目默认）</label>
+              <input id="pgCkpt" list="ckptSuggestions" placeholder="继承项目默认" style="width:100%;" />
+            </div>
+            <div class="row">
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+                <input type="checkbox" id="pgOverrideLoras" /> 启用单页独立 LoRA 列表
+              </label>
+              <button class="small" id="btnAddPageLora" style="display:none;">+ LoRA</button>
+            </div>
+            <div id="pageLorasBox"></div>
+          </div>
+        </details>
+
+        <details style="margin-bottom:10px;" id="promptPreviewDetails">
+          <summary>预览最终发送给 Colab 的 Prompt 与 LoRA</summary>
+          <div class="preview-box" id="promptPreviewBox">点击展开以预览自动拼接结果...</div>
+        </details>
+
+        <div class="row" style="flex-wrap:wrap; gap:8px;">
+          <button id="btnSavePage">保存本页</button>
+          <button class="primary" id="btnRenderPage">单页生成 (Colab GPU)</button>
+          <button class="ok" id="btnRerollPage">换种子重抽</button>
+          <button id="btnBatchEpisode">整话批量渲染 (跳过已生成)</button>
+          <button class="danger" id="btnStopQueue">停止队列</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Qwen-Image-2.1 局部精修 / Refine</span>
+          <span class="hint">基于当前页已生成 PNG 做文字指令精修</span>
+        </div>
+        <div class="row">
+          <input id="refinePrompt" class="grow" placeholder="例如：保持人物脸和构图不变，修复右手五指并增强背景网点层次" />
+          <button class="ok" id="btnRefinePage">Qwen 精修</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Queue Log + Gallery -->
+    <section class="col">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">渲染队列与实时日志</span>
+          <span class="hint" id="queueSummary">Idle</span>
+        </div>
+        <div id="logBox" class="log-box">Ready. Select or create a project to begin.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">本话成品画廊 / Gallery</span>
+          <span class="hint" id="galleryCount">0 / 0</span>
+        </div>
+        <div id="galleryGrid" class="gallery-grid"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Lightbox + History Compare Modal -->
+<div class="modal-backdrop" id="lightboxModal">
+  <div class="modal">
+    <div class="modal-head">
+      <b id="modalTitle">Page Preview</b>
+      <div class="row" style="margin:0;">
+        <label class="hint" for="historySelect">历史版本对比:</label>
+        <select id="historySelect"></select>
+        <button class="small ok" id="btnModalReroll">换种子重抽</button>
+        <button class="small" id="btnModalClose">关闭</button>
+      </div>
+    </div>
+    <div class="modal-body" id="modalBody">
+      <div class="modal-pane" id="modalHistoryPane" style="display:none;">
+        <div class="modal-pane-label">历史版本 (Before)</div>
+        <img id="modalHistoryImg" alt="Previous render" />
+      </div>
+      <div class="modal-pane">
+        <div class="modal-pane-label">当前成品 (Current)</div>
+        <img id="modalCurrentImg" alt="Current render" />
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const state = {
+  projects: [],
+  projectName: "",
+  project: null,
+  episodes: [],
+  episodeId: "",
+  episode: null,
+  pageId: "",
+  wasRunning: false,
+  modalPageId: "",
+};
+
+const $ = (id) => document.getElementById(id);
+
+function showToast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => { el.style.display = "none"; }, 2600);
+}
+
+async function api(url, opts = {}) {
+  const cfg = { headers: { "Content-Type": "application/json" }, ...opts };
+  if (cfg.body && typeof cfg.body !== "string") cfg.body = JSON.stringify(cfg.body);
+  const res = await fetch(url, cfg);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+function activePage() {
+  if (!state.episode) return null;
+  return (state.episode.pages || []).find((p) => p.id === state.pageId) || null;
+}
+
+function fileUrl(project, ep, relPath, mtime = 0) {
+  const encoded = relPath.split("/").map(encodeURIComponent).join("/");
+  return `/api/files/${encodeURIComponent(project)}/${encodeURIComponent(ep)}/${encoded}?t=${mtime || Date.now()}`;
+}
+
+async function checkColab() {
+  const sess = $("sessionInput").value.trim() || "vid-gpu";
+  const pill = $("colabStatusPill");
+  pill.innerHTML = `<span class="dot warn"></span><span>Checking...</span>`;
+  try {
+    const info = await api(`/api/colab-status?session=${encodeURIComponent(sess)}`);
+    if (!info.cli_found) {
+      pill.innerHTML = `<span class="dot err"></span><span>未检测到 colab CLI</span>`;
+    } else if (info.active) {
+      pill.innerHTML = `<span class="dot ok"></span><span>${sess} 已连接</span>`;
+    } else {
+      pill.innerHTML = `<span class="dot warn"></span><span>${sess} 未启动</span>`;
+    }
+    pill.title = info.message || "";
+  } catch (err) {
+    pill.innerHTML = `<span class="dot err"></span><span>检测失败</span>`;
+  }
+}
+
+async function loadProjects(selectProject = "") {
+  const data = await api("/api/projects");
+  state.projects = data.projects || [];
+  const sel = $("projectSelect");
+  sel.innerHTML = "";
+  if (!state.projects.length) {
+    sel.innerHTML = `<option value="">-- 请先新建项目 --</option>`;
+    state.projectName = "";
+    state.project = null;
+    state.episodes = [];
+    state.episodeId = "";
+    state.episode = null;
+    state.pageId = "";
+    renderAll();
+    return;
+  }
+  for (const p of state.projects) {
+    const opt = document.createElement("option");
+    opt.value = p.name;
+    opt.textContent = `${p.title} (${p.name})`;
+    sel.appendChild(opt);
+  }
+  const target = selectProject || state.projectName || state.projects[0].name;
+  sel.value = state.projects.some((p) => p.name === target) ? target : state.projects[0].name;
+  await selectProjectByName(sel.value);
+}
+
+async function selectProjectByName(name, selectEp = "") {
+  if (!name) return;
+  const data = await api(`/api/projects/${encodeURIComponent(name)}`);
+  state.projectName = name;
+  state.project = data.project;
+  state.episodes = data.episodes || [];
+  renderProjectDefaults();
+  renderCharacterLibrary();
+
+  const epSel = $("episodeSelect");
+  epSel.innerHTML = "";
+  if (!state.episodes.length) {
+    epSel.innerHTML = `<option value="">-- 请新建单话 --</option>`;
+    state.episodeId = "";
+    state.episode = null;
+    state.pageId = "";
+    renderAll();
+    return;
+  }
+  for (const ep of state.episodes) {
+    const opt = document.createElement("option");
+    opt.value = ep.id;
+    opt.textContent = `${ep.title} (${ep.rendered_count}/${ep.page_count})`;
+    epSel.appendChild(opt);
+  }
+  const targetEp = selectEp || (state.episodes.some((e) => e.id === state.episodeId) ? state.episodeId : state.episodes[0].id);
+  epSel.value = targetEp;
+  await selectEpisodeById(targetEp);
+}
+
+async function selectEpisodeById(epId, selectPage = "") {
+  if (!state.projectName || !epId) return;
+  const data = await api(`/api/projects/${encodeURIComponent(state.projectName)}/episodes/${encodeURIComponent(epId)}`);
+  state.episodeId = epId;
+  state.episode = data.episode;
+  const pages = state.episode.pages || [];
+  if (!pages.length) {
+    state.pageId = "";
+  } else {
+    const target = selectPage || (pages.some((p) => p.id === state.pageId) ? state.pageId : pages[0].id);
+    state.pageId = target;
+  }
+  renderAll();
+}
+
+function renderLoraEditor(container, list, onChange) {
+  container.innerHTML = "";
+  list.forEach((item, idx) => {
+    const row = document.createElement("div");
+    row.className = "lora-row";
+
+    const chk = document.createElement("input");
+    chk.type = "checkbox";
+    chk.checked = item.enabled !== false;
+    chk.onchange = () => { item.enabled = chk.checked; onChange(); };
+
+    const inp = document.createElement("input");
+    inp.value = item.name || "";
+    inp.placeholder = "LoRA filename.safetensors";
+    inp.oninput = () => { item.name = inp.value; onChange(); };
+
+    const num = document.createElement("input");
+    num.type = "number";
+    num.step = "0.05";
+    num.min = "-2";
+    num.max = "2";
+    num.value = item.strength ?? 0.8;
+    num.oninput = () => { item.strength = parseFloat(num.value) || 0; onChange(); };
+
+    const del = document.createElement("button");
+    del.className = "small danger";
+    del.textContent = "×";
+    del.onclick = () => { list.splice(idx, 1); renderLoraEditor(container, list, onChange); onChange(); };
+
+    row.append(chk, inp, num, del);
+    container.appendChild(row);
+  });
+}
+
+function renderProjectDefaults() {
+  const p = state.project;
+  if (!p) return;
+  $("projCkpt").value = p.checkpoint || "";
+  $("projBasePos").value = p.base_positive || "";
+  $("projBaseNeg").value = p.base_negative || "";
+  $("projW").value = p.width || 896;
+  $("projH").value = p.height || 1152;
+  $("projSteps").value = p.steps || 26;
+  $("projCfg").value = p.cfg ?? 5.5;
+  p.loras = p.loras || [];
+  renderLoraEditor($("projLorasBox"), p.loras, () => refreshPromptPreview());
+}
+
+function renderCharacterLibrary() {
+  const listEl = $("charList");
+  listEl.innerHTML = "";
+  const chars = (state.project && state.project.characters) || {};
+  const pg = activePage();
+  const activeChars = new Set((pg && pg.characters) || []);
+
+  const keys = Object.keys(chars);
+  if (!keys.length) {
+    listEl.innerHTML = `<span class="hint">暂无角色，点击右上角添加。</span>`;
+    return;
+  }
+  for (const cid of keys) {
+    const info = chars[cid];
+    const pill = document.createElement("span");
+    pill.className = "char-pill" + (activeChars.has(cid) ? " active" : "");
+    pill.title = `${info.trigger || ""}${info.lora ? ` | LoRA: ${info.lora}` : ""}`;
+    pill.innerHTML = `<span>${cid}</span>`;
+    pill.onclick = () => togglePageCharacter(cid);
+
+    const rm = document.createElement("span");
+    rm.textContent = "×";
+    rm.style.marginLeft = "4px";
+    rm.style.opacity = "0.65";
+    rm.onclick = async (ev) => {
+      ev.stopPropagation();
+      if (!confirm(`删除角色 "${cid}"?`)) return;
+      delete state.project.characters[cid];
+      await saveProjectSettings();
+      renderCharacterLibrary();
+      renderPageEditor();
+    };
+    pill.appendChild(rm);
+    listEl.appendChild(pill);
+  }
+}
+
+function togglePageCharacter(cid) {
+  const pg = activePage();
+  if (!pg) return;
+  pg.characters = pg.characters || [];
+  const idx = pg.characters.indexOf(cid);
+  if (idx >= 0) pg.characters.splice(idx, 1);
+  else pg.characters.push(cid);
+  renderCharacterLibrary();
+  renderPageEditor();
+  refreshPromptPreview();
+}
+
+function renderAll() {
+  renderPageStrip();
+  renderPageEditor();
+  renderGallery();
+  renderCharacterLibrary();
+}
+
+function renderPageStrip() {
+  const strip = $("pageStrip");
+  strip.innerHTML = "";
+  const pages = (state.episode && state.episode.pages) || [];
+  if (!pages.length) {
+    strip.innerHTML = `<span class="hint">暂无页面，请先创建或选择单话。</span>`;
+    return;
+  }
+  for (const pg of pages) {
+    const chip = document.createElement("div");
+    chip.className = "page-chip" + (pg.id === state.pageId ? " active" : "");
+    const st = pg.status || (pg.file_exists ? "done" : "pending");
+    const presetTag = pg.preset === "spot_color" ? "局部色" : pg.preset === "comic_page" ? "分镜" : "黑白";
+    chip.innerHTML = `<span class="st ${st}"></span><b>${pg.id}</b><span class="hint">${presetTag}</span>`;
+    chip.onclick = () => {
+      syncEditorToPageObject();
+      state.pageId = pg.id;
+      renderAll();
+    };
+    strip.appendChild(chip);
+  }
+}
+
+function renderPageEditor() {
+  const pg = activePage();
+  const card = $("pageEditorCard");
+  if (!pg) {
+    $("editorHeading").textContent = "页面编辑器（无选中页）";
+    card.style.opacity = "0.6";
+    return;
+  }
+  card.style.opacity = "1";
+  $("editorHeading").textContent = `编辑 ${state.projectName} / ${state.episodeId} / ${pg.id}`;
+  $("pageSeedInfo").textContent = pg.last_seed ? `上次 Seed: ${pg.last_seed}` : "尚未渲染";
+
+  for (const btn of $("presetGroup").querySelectorAll(".preset-btn")) {
+    btn.classList.toggle("active", btn.dataset.preset === (pg.preset || "bw"));
+  }
+  $("accentField").style.opacity = (pg.preset === "spot_color") ? "1" : "0.7";
+  $("pgAccent").value = pg.accent_color || "";
+  $("pgPrompt").value = pg.prompt || "";
+  $("pgNegExtra").value = pg.negative_extra || "";
+  $("pgW").value = pg.width ?? "";
+  $("pgH").value = pg.height ?? "";
+  $("pgSteps").value = pg.steps ?? "";
+  $("pgCfg").value = pg.cfg ?? "";
+  $("pgSeed").value = pg.seed ?? "";
+  $("pgCkpt").value = pg.checkpoint || "";
+
+  const chips = $("pageCharChips");
+  chips.innerHTML = "";
+  const allChars = (state.project && state.project.characters) || {};
+  const activeSet = new Set(pg.characters || []);
+  const cids = Object.keys(allChars);
+  if (!cids.length) {
+    chips.innerHTML = `<span class="hint">在左侧添加角色后可在此勾选插入</span>`;
+  } else {
+    for (const cid of cids) {
+      const el = document.createElement("span");
+      el.className = "char-pill" + (activeSet.has(cid) ? " active" : "");
+      el.textContent = cid;
+      el.onclick = () => togglePageCharacter(cid);
+      chips.appendChild(el);
+    }
+  }
+
+  const hasCustomLoras = Array.isArray(pg.loras);
+  $("pgOverrideLoras").checked = hasCustomLoras;
+  $("btnAddPageLora").style.display = hasCustomLoras ? "inline-flex" : "none";
+  if (hasCustomLoras) {
+    renderLoraEditor($("pageLorasBox"), pg.loras, () => refreshPromptPreview());
+  } else {
+    $("pageLorasBox").innerHTML = `<span class="hint">当前继承项目默认 LoRA 列表</span>`;
+  }
+
+  refreshPromptPreview();
+}
+
+function syncEditorToPageObject() {
+  const pg = activePage();
+  if (!pg) return null;
+  pg.accent_color = $("pgAccent").value.trim();
+  pg.prompt = $("pgPrompt").value;
+  pg.negative_extra = $("pgNegExtra").value.trim();
+  pg.width = $("pgW").value ? parseInt($("pgW").value, 10) : null;
+  pg.height = $("pgH").value ? parseInt($("pgH").value, 10) : null;
+  pg.steps = $("pgSteps").value ? parseInt($("pgSteps").value, 10) : null;
+  pg.cfg = $("pgCfg").value ? parseFloat($("pgCfg").value) : null;
+  pg.seed = $("pgSeed").value ? parseInt($("pgSeed").value, 10) : null;
+  pg.checkpoint = $("pgCkpt").value.trim();
+  return pg;
+}
+
+async function saveCurrentPage(silent = false) {
+  const pg = syncEditorToPageObject();
+  if (!pg || !state.projectName || !state.episodeId) return false;
+  await api(
+    `/api/projects/${encodeURIComponent(state.projectName)}/episodes/${encodeURIComponent(state.episodeId)}/pages/${encodeURIComponent(pg.id)}`,
+    { method: "PUT", body: pg }
+  );
+  if (!silent) showToast(`已保存 ${pg.id}`);
+  renderPageStrip();
+  return true;
+}
+
+async function saveProjectSettings() {
+  if (!state.project || !state.projectName) return;
+  state.project.checkpoint = $("projCkpt").value.trim() || "Manga-Vision-IL-V1.safetensors";
+  state.project.base_positive = $("projBasePos").value.trim();
+  state.project.base_negative = $("projBaseNeg").value.trim();
+  state.project.width = parseInt($("projW").value, 10) || 896;
+  state.project.height = parseInt($("projH").value, 10) || 1152;
+  state.project.steps = parseInt($("projSteps").value, 10) || 26;
+  state.project.cfg = parseFloat($("projCfg").value) || 5.5;
+  const res = await api(`/api/projects/${encodeURIComponent(state.projectName)}`, {
+    method: "PUT",
+    body: state.project,
+  });
+  state.project = res.project;
+  showToast("已保存项目默认设定");
+  refreshPromptPreview();
+}
+
+async function refreshPromptPreview() {
+  if (!$("promptPreviewDetails").open) return;
+  const pg = syncEditorToPageObject();
+  if (!pg || !state.projectName) return;
+  try {
+    const res = await api("/api/preview-prompt", {
+      method: "POST",
+      body: { project: state.projectName, page: pg },
+    });
+    const s = res.spec;
+    const lorasTxt = (s.loras || []).map((l) => `${l.name}:${l.strength}`).join(", ") || "(none)";
+    $("promptPreviewBox").textContent =
+      `Checkpoint: ${s.checkpoint}\n` +
+      `LoRAs:      ${lorasTxt}\n` +
+      `Size/Param: ${s.width}x${s.height} | steps=${s.steps} | cfg=${s.cfg} | ${s.sampler}/${s.scheduler}\n\n` +
+      `[POSITIVE]\n${s.positive}\n\n` +
+      `[NEGATIVE]\n${s.negative}`;
+  } catch (err) {
+    $("promptPreviewBox").textContent = `Preview error: ${err.message}`;
+  }
+}
+
+function renderGallery() {
+  const grid = $("galleryGrid");
+  grid.innerHTML = "";
+  const pages = (state.episode && state.episode.pages) || [];
+  const doneCount = pages.filter((p) => p.file_exists).length;
+  $("galleryCount").textContent = `${doneCount} / ${pages.length}`;
+
+  if (!pages.length) {
+    grid.innerHTML = `<div class="hint" style="grid-column:1/-1;">暂无页面</div>`;
+    return;
+  }
+  for (const pg of pages) {
+    const card = document.createElement("div");
+    card.className = "thumb-card" + (pg.id === state.pageId ? " active" : "");
+    const wrap = document.createElement("div");
+    wrap.className = "thumb-img-wrap";
+    if (pg.file_exists && pg.output) {
+      const img = document.createElement("img");
+      img.src = fileUrl(state.projectName, state.episodeId, pg.output, pg.file_mtime);
+      img.alt = pg.id;
+      img.loading = "lazy";
+      wrap.appendChild(img);
+    } else {
+      wrap.innerHTML = `<div class="thumb-empty">${pg.status === "rendering" ? "渲染中..." : "未生成"}</div>`;
+    }
+    const meta = document.createElement("div");
+    meta.className = "thumb-meta";
+    const histBadge = pg.history && pg.history.length ? ` · 历史 ${pg.history.length}` : "";
+    meta.innerHTML = `<b>${pg.id}</b><span>${pg.last_seed ? `#${String(pg.last_seed).slice(-6)}` : pg.status}${histBadge}</span>`;
+    card.append(wrap, meta);
+    card.onclick = () => {
+      if (pg.file_exists) openLightbox(pg.id);
+      else {
+        syncEditorToPageObject();
+        state.pageId = pg.id;
+        renderAll();
+      }
+    };
+    grid.appendChild(card);
+  }
+}
+
+function openLightbox(pageId) {
+  const pg = (state.episode && state.episode.pages || []).find((p) => p.id === pageId);
+  if (!pg || !pg.file_exists) return;
+  state.modalPageId = pageId;
+  $("modalTitle").textContent = `${state.projectName} / ${state.episodeId} / ${pg.id} (Seed: ${pg.last_seed || "-"})`;
+  $("modalCurrentImg").src = fileUrl(state.projectName, state.episodeId, pg.output, pg.file_mtime);
+
+  const sel = $("historySelect");
+  sel.innerHTML = `<option value="">-- 不对比 --</option>`;
+  for (const h of pg.history || []) {
+    const opt = document.createElement("option");
+    opt.value = h;
+    opt.textContent = h.split("/").pop();
+    sel.appendChild(opt);
+  }
+  updateModalCompare();
+  $("lightboxModal").classList.add("open");
+}
+
+function updateModalCompare() {
+  const val = $("historySelect").value;
+  const body = $("modalBody");
+  const pane = $("modalHistoryPane");
+  if (val) {
+    $("modalHistoryImg").src = fileUrl(state.projectName, state.episodeId, val, Date.now());
+    pane.style.display = "block";
+    body.classList.add("compare");
+  } else {
+    pane.style.display = "none";
+    body.classList.remove("compare");
+  }
+}
+
+async function pollQueue() {
+  try {
+    const q = await api("/api/queue/status");
+    const box = $("logBox");
+    const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 36;
+    if (q.logs && q.logs.length) {
+      box.textContent = q.logs.join("\n");
+      if (atBottom) box.scrollTop = box.scrollHeight;
+    }
+    if (q.running && q.current) {
+      $("queueSummary").textContent = `Running ${q.current.page_id} (+${q.pending_count} queued)`;
+    } else if (q.pending_count > 0) {
+      $("queueSummary").textContent = `${q.pending_count} queued`;
+    } else {
+      $("queueSummary").textContent = "Idle";
+    }
+    if (state.wasRunning && !q.running && state.projectName && state.episodeId) {
+      await selectEpisodeById(state.episodeId, state.pageId);
+    } else if (q.running && state.projectName && state.episodeId) {
+      // Refresh gallery softly after each page completes in a batch.
+      if (pollQueue._lastPending !== q.pending_count) {
+        await selectEpisodeById(state.episodeId, state.pageId);
+      }
+    }
+    pollQueue._lastPending = q.pending_count;
+    state.wasRunning = q.running;
+    setTimeout(pollQueue, q.running || q.pending_count > 0 ? 1200 : 3500);
+  } catch (_) {
+    setTimeout(pollQueue, 4000);
+  }
+}
+
+// Event bindings
+$("btnCheckColab").onclick = checkColab;
+$("btnCopyBoot").onclick = () => {
+  const sess = $("sessionInput").value.trim() || "vid-gpu";
+  const cmd = `colab exec -s ${sess} --env PRELOAD=manga --timeout 0 -f colab/server.py`;
+  navigator.clipboard.writeText(cmd).then(() => showToast("已复制 Colab 启动命令"));
+};
+$("btnCopyUi").onclick = () => {
+  const sess = $("sessionInput").value.trim() || "vid-gpu";
+  navigator.clipboard.writeText(`python cli/ui.py -s ${sess}`).then(() => showToast("已复制 ComfyUI UI 命令"));
+};
+
+$("projectSelect").onchange = () => selectProjectByName($("projectSelect").value);
+$("episodeSelect").onchange = () => selectEpisodeById($("episodeSelect").value);
+
+$("btnToggleNewProject").onclick = () => {
+  const box = $("newProjectBox");
+  box.style.display = box.style.display === "none" ? "block" : "none";
+};
+$("btnCancelProject").onclick = () => { $("newProjectBox").style.display = "none"; };
+$("btnCreateProject").onclick = async () => {
+  try {
+    const name = $("npName").value.trim();
+    const res = await api("/api/projects", {
+      method: "POST",
+      body: { name, title: $("npTitle").value.trim(), checkpoint: $("npCkpt").value.trim() },
+    });
+    $("newProjectBox").style.display = "none";
+    $("npName").value = "";
+    $("npTitle").value = "";
+    showToast(`项目 ${res.project.name} 创建成功`);
+    await loadProjects(res.project.name);
+  } catch (err) { alert(err.message); }
+};
+
+$("btnToggleNewEpisode").onclick = () => {
+  if (!state.projectName) return alert("请先新建或选择一个项目");
+  const box = $("newEpisodeBox");
+  box.style.display = box.style.display === "none" ? "block" : "none";
+};
+$("btnCancelEpisode").onclick = () => { $("newEpisodeBox").style.display = "none"; };
+$("btnCreateEpisode").onclick = async () => {
+  try {
+    const res = await api(`/api/projects/${encodeURIComponent(state.projectName)}/episodes`, {
+      method: "POST",
+      body: {
+        episode: $("neId").value.trim(),
+        title: $("neTitle").value.trim(),
+        pages: parseInt($("nePages").value, 10) || 1,
+        preset: $("nePreset").value,
+      },
+    });
+    $("newEpisodeBox").style.display = "none";
+    $("neId").value = "";
+    $("neTitle").value = "";
+    showToast(`单话 ${res.episode.id} 创建成功`);
+    await selectProjectByName(state.projectName, res.episode.id);
+  } catch (err) { alert(err.message); }
+};
+
+$("btnToggleNewChar").onclick = () => {
+  if (!state.project) return alert("请先选择项目");
+  const box = $("newCharBox");
+  box.style.display = box.style.display === "none" ? "block" : "none";
+};
+$("btnCancelChar").onclick = () => { $("newCharBox").style.display = "none"; };
+$("btnSaveChar").onclick = async () => {
+  const cid = $("ncId").value.trim();
+  if (!cid) return alert("请填写角色 ID");
+  state.project.characters = state.project.characters || {};
+  state.project.characters[cid] = {
+    trigger: $("ncTrigger").value.trim(),
+    lora: $("ncLora").value.trim(),
+    lora_strength: parseFloat($("ncStrength").value) || 0.8,
+  };
+  await saveProjectSettings();
+  $("ncId").value = "";
+  $("ncTrigger").value = "";
+  $("ncLora").value = "";
+  $("newCharBox").style.display = "none";
+  renderCharacterLibrary();
+  renderPageEditor();
+};
+
+$("btnAddProjLora").onclick = () => {
+  if (!state.project) return;
+  state.project.loras = state.project.loras || [];
+  state.project.loras.push({ name: "", strength: 0.75, enabled: true });
+  renderLoraEditor($("projLorasBox"), state.project.loras, () => refreshPromptPreview());
+};
+$("btnSaveProject").onclick = () => saveProjectSettings().catch((e) => alert(e.message));
+
+$("presetGroup").onclick = (ev) => {
+  const btn = ev.target.closest(".preset-btn");
+  const pg = activePage();
+  if (!btn || !pg) return;
+  pg.preset = btn.dataset.preset;
+  renderPageEditor();
+};
+
+document.querySelectorAll("button[data-size]").forEach((btn) => {
+  btn.onclick = () => {
+    const [w, h] = btn.dataset.size.split("x");
+    $("pgW").value = w;
+    $("pgH").value = h;
+    refreshPromptPreview();
+  };
+});
+
+$("btnLockLastSeed").onclick = () => {
+  const pg = activePage();
+  if (pg && pg.last_seed) {
+    $("pgSeed").value = pg.last_seed;
+    showToast(`已锁定 Seed ${pg.last_seed}`);
+  }
+};
+
+$("pgOverrideLoras").onchange = () => {
+  const pg = activePage();
+  if (!pg) return;
+  if ($("pgOverrideLoras").checked) {
+    pg.loras = JSON.parse(JSON.stringify((state.project && state.project.loras) || []));
+  } else {
+    pg.loras = null;
+  }
+  renderPageEditor();
+};
+$("btnAddPageLora").onclick = () => {
+  const pg = activePage();
+  if (!pg || !Array.isArray(pg.loras)) return;
+  pg.loras.push({ name: "", strength: 0.75, enabled: true });
+  renderLoraEditor($("pageLorasBox"), pg.loras, () => refreshPromptPreview());
+};
+
+$("promptPreviewDetails").ontoggle = () => refreshPromptPreview();
+["pgPrompt", "pgAccent", "pgNegExtra", "pgCkpt", "pgW", "pgH", "pgSteps", "pgCfg"].forEach((id) => {
+  $(id).addEventListener("input", () => refreshPromptPreview());
+});
+
+$("btnAddPage").onclick = async () => {
+  if (!state.projectName || !state.episodeId) return alert("请先选择项目和单话");
+  try {
+    const res = await api(
+      `/api/projects/${encodeURIComponent(state.projectName)}/episodes/${encodeURIComponent(state.episodeId)}/pages`,
+      { method: "POST", body: { preset: (activePage() && activePage().preset) || "bw" } }
+    );
+    await selectEpisodeById(state.episodeId, res.page.id);
+    showToast(`已添加 ${res.page.id}`);
+  } catch (err) { alert(err.message); }
+};
+
+async function movePage(delta) {
+  if (!state.episode || !state.pageId) return;
+  const pages = state.episode.pages || [];
+  const idx = pages.findIndex((p) => p.id === state.pageId);
+  const next = idx + delta;
+  if (idx < 0 || next < 0 || next >= pages.length) return;
+  [pages[idx], pages[next]] = [pages[next], pages[idx]];
+  await api(
+    `/api/projects/${encodeURIComponent(state.projectName)}/episodes/${encodeURIComponent(state.episodeId)}`,
+    { method: "PUT", body: state.episode }
+  );
+  renderAll();
+}
+$("btnMovePageUp").onclick = () => movePage(-1);
+$("btnMovePageDown").onclick = () => movePage(1);
+
+$("btnDeletePage").onclick = async () => {
+  const pg = activePage();
+  if (!pg) return;
+  if (!confirm(`确定删除 ${pg.id} 及其成品图？`)) return;
+  await api(
+    `/api/projects/${encodeURIComponent(state.projectName)}/episodes/${encodeURIComponent(state.episodeId)}/pages/${encodeURIComponent(pg.id)}?delete_output=1`,
+    { method: "DELETE" }
+  );
+  showToast(`已删除 ${pg.id}`);
+  await selectEpisodeById(state.episodeId);
+};
+
+$("btnSavePage").onclick = () => saveCurrentPage().catch((e) => alert(e.message));
+
+async function enqueueRender({ pageId = "", force = false, reroll = false }) {
+  if (!state.projectName || !state.episodeId) return alert("请先选择项目和单话");
+  await saveCurrentPage(true);
+  const sess = $("sessionInput").value.trim() || "vid-gpu";
+  const body = { project: state.projectName, episode: state.episodeId, session: sess, force, reroll };
+  if (pageId) {
+    body.page_id = pageId;
+    const seedVal = $("pgSeed").value.trim();
+    if (!reroll && seedVal) body.seed = parseInt(seedVal, 10);
+  }
+  const res = await api("/api/render", { method: "POST", body });
+  showToast(`已加入队列 (${res.queued} 项)`);
+}
+
+$("btnRenderPage").onclick = () => {
+  const pg = activePage();
+  if (!pg) return;
+  enqueueRender({ pageId: pg.id, force: true, reroll: false }).catch((e) => alert(e.message));
+};
+$("btnRerollPage").onclick = () => {
+  const pg = activePage();
+  if (!pg) return;
+  enqueueRender({ pageId: pg.id, force: true, reroll: true }).catch((e) => alert(e.message));
+};
+$("btnBatchEpisode").onclick = () => {
+  enqueueRender({ pageId: "", force: false, reroll: false }).catch((e) => alert(e.message));
+};
+$("btnStopQueue").onclick = async () => {
+  await api("/api/queue/stop", { method: "POST", body: {} });
+  showToast("已请求停止队列");
+};
+
+$("btnRefinePage").onclick = async () => {
+  const pg = activePage();
+  if (!pg) return;
+  const instruction = $("refinePrompt").value.trim();
+  if (!instruction) return alert("请输入 Qwen-Image-2.1 精修指令");
+  const sess = $("sessionInput").value.trim() || "vid-gpu";
+  try {
+    await api("/api/refine", {
+      method: "POST",
+      body: {
+        project: state.projectName,
+        episode: state.episodeId,
+        page_id: pg.id,
+        instruction,
+        session: sess,
+      },
+    });
+    showToast(`已加入 Qwen 精修队列 (${pg.id})`);
+  } catch (err) { alert(err.message); }
+};
+
+$("historySelect").onchange = updateModalCompare;
+$("btnModalClose").onclick = () => $("lightboxModal").classList.remove("open");
+$("lightboxModal").onclick = (ev) => {
+  if (ev.target === $("lightboxModal")) $("lightboxModal").classList.remove("open");
+};
+$("btnModalReroll").onclick = () => {
+  if (!state.modalPageId) return;
+  $("lightboxModal").classList.remove("open");
+  enqueueRender({ pageId: state.modalPageId, force: true, reroll: true }).catch((e) => alert(e.message));
+};
+
+// Init
+(async () => {
+  try {
+    const health = await api("/api/health");
+    if (health.session) $("sessionInput").value = health.session;
+  } catch (_) {}
+  checkColab();
+  await loadProjects();
+  pollQueue();
+})();
+</script>
+</body>
+</html>

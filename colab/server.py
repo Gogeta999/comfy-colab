@@ -59,6 +59,12 @@ PRELOAD_PACKS = {
         "loras/MiniMax-H3/minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors",
         "loras/MiniMax-H3/M3_Unlocked_V3.2_B.safetensors",
     ],
+    "manga": [
+        "checkpoints/Illustrious/Manga-Vision-IL-V1.safetensors",
+        "loras/Illustrious/Manga_Mode_Illustrious.safetensors",
+        "loras/Illustrious/Monochrome_Comic_IL2.0.safetensors",
+        "loras/SDXL/BandW-Manga.safetensors",
+    ],
 }
 
 CHATR_Q = "https://huggingface.co/chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized/resolve/main"
@@ -102,6 +108,9 @@ PRELOAD_HF_URLS = {
     ),
     "loras/MiniMax-H3/minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors": (
         f"{MINIMAX_HF}/loras/minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16.safetensors"
+    ),
+    "loras/SDXL/BandW-Manga.safetensors": (
+        "https://huggingface.co/alvdansen/BandW-Manga/resolve/main/BW-000014.safetensors"
     ),
 }
 
@@ -680,12 +689,14 @@ def main():
         print(f"\n=== Scheduling background preload for {bg_packs} ===", flush=True)
         spawn_background_preload(bg_paths)
 
+    ckpts = get_combo_choices("CheckpointLoaderSimple")
     unets = get_combo_choices("UNETLoader")
     loras = get_combo_choices("LoraLoaderModelOnly")
     wan_unets = [u for u in unets if "wan" in u.lower()]
     h3_unets = [u for u in unets if "minimax" in u.lower() or "h3" in u.lower()]
     qwen_unets = [u for u in unets if "qwen" in u.lower()]
     vid_loras = [l for l in loras if any(k in l.lower() for k in ("wan", "nsfw", "minimax", "h3", "chatrlabs"))]
+    manga_loras = [l for l in loras if any(k in l.lower() for k in ("manga", "comic", "monochrome", "bandw"))]
 
     try:
         fetch_json(f"{COMFY_URL}/object_info/MiniMaxH3ImageToVideo", timeout=5)
@@ -700,11 +711,13 @@ def main():
 
     print("\n=== Detected Models & Nodes ===", flush=True)
     print(f"MiniMax H3 node: {has_h3_node} | Qwen2.1 node: {has_qwen21_node}", flush=True)
+    print(f"Checkpoints ({len(ckpts)}): {ckpts}", flush=True)
     print(f"Qwen UNETs ({len(qwen_unets)}): {qwen_unets}", flush=True)
     print(f"Wan UNETs ({len(wan_unets)}): {wan_unets}", flush=True)
     print(f"MiniMax UNETs ({len(h3_unets)}): {h3_unets}", flush=True)
     print(f"Video/Qwen LoRAs ({len(vid_loras)}): {vid_loras}", flush=True)
-    print("\nServer is ready! Run cli/image.py or cli/video.py from your PC.", flush=True)
+    print(f"Manga LoRAs ({len(manga_loras)}): {manga_loras}", flush=True)
+    print("\nServer is ready! Run cli/image.py, cli/video.py, cli/manga.py, or cli/manga_web.py from your PC.", flush=True)
 
 
 if __name__ == "__main__":

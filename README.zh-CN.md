@@ -186,6 +186,7 @@ python cli/image.py --image "image.png" --prompt "Keep the person's face, hair, 
 | **图生视频（I2V）** | **Wan 2.2 14B I2V**（FP8 + 4 步 LightX2V 双 LoRA） | `L4`（24 GB）起 | ~36.5 GB | `cli/video.py --mode wan22` + `colab/render_video.py` |
 | **文生/图生视频 + 立体声** | **MiniMax H3**（33B W6A8 + 原生 24fps 立体声） | `A100` / `G4` | ~36.3 GB | `cli/video.py --mode minimax` + `colab/render_video.py` |
 | **角色 LoRA 微调训练** | **Qwen-Image-2.1** + **`ostris/ai-toolkit`**（VLM 自动打标） | `L4`（24 GB）起 | 复用底模 + 仅回传 `.safetensors` | `cli/train_lora.py` + `colab/train_lora.py` |
+| **连载漫画 CLI 与本地工作台** | **Illustrious / SDXL**（`Manga-Vision-IL-V1` + 漫画 LoRA + 可选 Qwen-2.1 精修） | `L4`（24 GB）起 | ~7.9 GB（1 底模 + 3 LoRA） | `cli/manga.py` + `cli/manga_web.py` + `colab/render_manga.py` |
 | **可选网页端三合一工作流** | **FLUX / Illustrious / Z-Image** 懒加载切换工作流 | 视所选底模而定 | 按需自备底模 | `workflows/3in1_switch.json` |
 
 <details>
@@ -245,6 +246,7 @@ colab exec -s vid-gpu --timeout 0 -f colab/server.py
 - **可选预热开关**（默认 `PRELOAD=qwen,wan22`）：
   - 跳过预热：`colab exec -s vid-gpu --env PRELOAD=none --timeout 0 -f colab/server.py`
   - 只预热 Wan 2.2：`--env PRELOAD=wan22`
+  - 预热漫画模型包（Illustrious 底模 + 漫画 LoRA）：`--env PRELOAD=manga`（如需 Qwen-2.1 局部精修可用 `--env PRELOAD=manga,qwen`）
   - 连 MiniMax H3 一起预热（A100 / G4）：`--env PRELOAD=qwen,wan22,minimax`
   - 强制全从 Drive 拷贝不走 HF CDN：`--env PRELOAD_FROM_DRIVE=1`
   - 如遇 Hugging Face 限流可附带 Token：`--env HF_TOKEN=hf_xxx`
@@ -405,7 +407,31 @@ python cli/train_lora.py --data-dir train_data --name my_char_v1 --trigger "ohwx
    - `--steps`（总步数，默认 `500`）：照片 > 25 张时可加到 `800`；照片 < 6 张时留意 Step 200–300 中间档。
    - `--lora-strength`（推理权重，默认 `0.9`）：用 `cli/image.py` 出图感觉略僵硬时，降到 `0.7–0.8` 往往更自然。
 
-### ⑤ 可选：私密网页 UI 模式（`cli/ui.py`）
+### ⑤ 连载漫画 CLI 与本地轻量漫画工作台（`cli/manga.py` + `cli/manga_web.py`）
+
+以 **Project → Episode → Page** 结构在本地 `manga_projects/` 管理连载漫画工程（`.gitignore` 严格忽略所有作品与角色素材，仅保留 `.gitkeep`，默认不写入 Google Drive），通过本机挂远端 Colab GPU 驱动 Illustrious / SDXL 漫画底模与 LoRA（`Manga-Vision-IL-V1`、`Manga_Mode_Illustrious`、`Monochrome_Comic_IL2.0`、`BandW-Manga`），并支持可选 **Qwen-Image-2.1** 局部精修：
+
+1. **启动 Colab 并预热漫画模型**（若同时需要 Qwen-Image-2.1 精修可写 `--env PRELOAD=manga,qwen`）：
+   ```bash
+   colab exec -s vid-gpu --env PRELOAD=manga --timeout 0 -f colab/server.py
+   ```
+2. **方式 A：启动本地轻量漫画网页工作台**（仅监听 `127.0.0.1:8788`，零 Node/npm、零公网隧道）：
+   ```bash
+   python cli/manga_web.py
+   ```
+   三栏深色创作界面：左侧切换/新建 Project 与 Episode、管理角色设定一键插入和默认底模/LoRA 栈；中间编辑每页分镜脚本并一键切换 3 种防串色预设（**纯黑白原稿** / **黑白局部上色** / **多格分镜页**），支持单页生成、换种子重抽、整话批量续跑与 Qwen-2.1 精修；右侧实时显示渲染日志、成品画廊与 `_history/` 历史版本左右对比。
+3. **方式 B：命令行直接管理与渲染（`cli/manga.py`）**：
+   ```bash
+   python cli/manga.py init-project cyber_noir --title "暗夜连载"
+   python cli/manga.py new-episode cyber_noir ep01 --title "第一话：雨夜" --pages 0
+   python cli/manga.py add-page cyber_noir ep01 --preset bw -p "1girl standing on a rainy Tokyo rooftop, dramatic wind"
+   python cli/manga.py add-page cyber_noir ep01 --preset spot_color --accent "glowing red eyes, crimson scarf" -p "close-up dramatic gaze"
+   python cli/manga.py render cyber_noir ep01              # 整话批量渲染（断点自动跳过已生成页）
+   python cli/manga.py render cyber_noir ep01 --page p002 --reroll
+   python cli/manga.py render cyber_noir ep01 --page p002 --refine "保持人物脸和构图不变，修复右手五指并增强网点层次"
+   ```
+
+### ⑥ 可选：私密网页 UI 模式（`cli/ui.py`）
 
 偶尔想在浏览器里可视化调节点，或拖入 [`workflows/3in1_switch.json`](./workflows/3in1_switch.json) 跑图？`colab/server.py` 启动的本来就是完整 ComfyUI 服务，`cli/ui.py` 借助 `google-colab-cli` 原生的 `colab ssh --proxy-mode` 建立**纯私密加密的本地端口转发**（零 Cloudflare/ngrok、零公网链接暴露）：
 
@@ -419,7 +445,7 @@ python cli/ui.py --force         # 如遇 Colab SSH 返回 HTTP 429，清理残�
 - 首次运行会自动生成专用无密码 ed25519 密钥（`~/.ssh/comfy_colab_ed25519`），不触碰你的个人 GitHub SSH 密钥（也可用 `-i <密钥路径>` 手动指定）。
 - 按 `Ctrl+C` 仅关闭本地 UI 转发，不会关停远端 Colab GPU 运行时。
 
-### ⑥ 收工关机（省算力点）
+### ⑦ 收工关机（省算力点）
 
 使用完**务必关机**，否则 GPU 会持续计费：
 
@@ -475,15 +501,19 @@ comfy_colab/
 ├── .github/
 │   └── workflows/
 │       └── ci.yml               # GitHub Actions CI（Python 3.10/3.12 校验、单元测试与 gitleaks 扫描）
-├── cli/                         # 本地 CLI 入口（仅使用 Python 标准库）
+├── cli/                         # 本地 CLI 与轻量工作台入口（仅使用 Python 标准库）
 │   ├── image.py                 # Qwen-Image-2.1 文生图 / 改图 / 批量 / LoRA
 │   ├── video.py                 # Wan 2.2 14B 图生视频 & MiniMax H3 文生/图生 + 立体声
 │   ├── train_lora.py            # Qwen-Image-2.1 角色 LoRA 微调
+│   ├── manga.py                 # 连载漫画 Project/Episode/Page 管理与 Colab 渲染 CLI
+│   ├── manga_web.py             # 本地轻量漫画网页工作台（127.0.0.1:8788 挂远端 Colab GPU）
+│   ├── manga_web_ui.html        # 自包含深色漫画工作台前端页面
 │   ├── ui.py                    # 通过原生 colab ssh 转发私密打开远端 ComfyUI 网页端（:8188）
 │   └── notify.py                # Windows 10/11 桌面弹窗 + 提示音（macOS/Linux 自动跳过）
 ├── colab/                       # 远端 Colab 执行脚本（100% 纯 ASCII）
 │   ├── server.py                # ComfyUI 安装、SSD 预热、:8188 无 UI API 服务
 │   ├── render_image.py          # Qwen-Image-2.1 远端渲染器
+│   ├── render_manga.py          # Illustrious/SDXL 漫画分镜远端渲染器
 │   ├── render_video.py          # Wan 2.2 & MiniMax H3 远端渲染器
 │   ├── train_lora.py            # ostris/ai-toolkit 远端 LoRA 训练器
 │   ├── download_qwen21.py       # 便宜 CPU 机下载 Qwen-Image-2.1 权重
@@ -493,7 +523,8 @@ comfy_colab/
 ├── scripts/
 │   └── ci_check.py              # 纯标准库仓库校验脚本（语法、ASCII 门禁、资源、链接与卫生检查）
 ├── tests/
-│   └── test_core.py             # 纯标准库离线单元测试（下载器、批量 CLI 与渲染辅助函数）
+│   ├── test_core.py             # 纯标准库离线单元测试（下载器、批量 CLI、UI 与渲染辅助函数）
+│   └── test_manga.py            # 纯标准库离线单元测试（漫画 CLI、预设防串色、工作流图与 Web 工作台）
 ├── workflows/
 │   └── 3in1_switch.json         # 网页端 ComfyUI 三合一懒加载切换工作流
 ├── image.png                    # 可选示例原图，便于快速测试改图命令
@@ -501,7 +532,8 @@ comfy_colab/
 ├── images/                      # 生图 / 改图成品输出目录（通过 .gitkeep 预建）
 ├── videos/                      # 视频成品输出目录（通过 .gitkeep 预建）
 ├── train_data/                  # LoRA 训练照片目录（通过 .gitkeep 预建）
-└── trained_loras/               # 训练完成的 LoRA 权重与对比网格目录（通过 .gitkeep 预建）
+├── trained_loras/               # 训练完成的 LoRA 权重与对比网格目录（通过 .gitkeep 预建）
+└── manga_projects/              # 连载漫画项目与分镜成品目录（通过 .gitkeep 预建）
 ```
 
 | 文件 / 目录 | 作用 |
@@ -510,6 +542,7 @@ comfy_colab/
 | `cli/image.py` + `colab/render_image.py` | 本地入口 & 远端渲染器：**Qwen-Image-2.1 Omni**（文生图 / 多图精准指令改图 / 批量处理 / 挂载自训 LoRA） |
 | `cli/train_lora.py` + `colab/train_lora.py` | 本地入口 & 远端训练器：**Qwen-Image-2.1 角色 LoRA 微调**（VLM 自动打标 + 分步对比图 + Loss 曲线） |
 | `cli/video.py` + `colab/render_video.py` | 本地入口 & 远端渲染器：**Wan 2.2 14B I2V**（支持 4 步加速与双 LoRA）与 **MiniMax H3**（文生/图生 + 原生立体声） |
+| `cli/manga.py` + `cli/manga_web.py` + `colab/render_manga.py` | **连载漫画 CLI 与本地轻量工作台**（`127.0.0.1:8788`）：驱动 Illustrious/SDXL 漫画模型、3 种防串色预设、角色库、`_history/` 历史对比与 Qwen-2.1 精修 |
 | `colab/download_qwen21.py` | 用便宜 CPU Colab 一键下载 Qwen-Image-2.1 Omni 全套（5 个文件，约 17.4 GB）进 Drive |
 | `colab/download_video_models.py` | 用便宜 CPU Colab 一键下载 MiniMax H3 / Wan 2.2 视频模型及可选 Civitai LoRA 进 Drive |
 | `cli/ui.py` | 可选私密网页 UI 启动器：通过官方原生 `colab ssh --proxy-mode` 将远端 `:8188` 映射到本机 `http://127.0.0.1:8188`（零公网隧道） |
@@ -519,7 +552,7 @@ comfy_colab/
 | `scripts/ci_check.py` + `tests/test_core.py` | 零第三方依赖的仓库一致性校验（语法、`colab/*.py` 纯 ASCII 门禁、JSON/TOML/SVG、链接与工作区隔离）与离线 `unittest` 测试集 |
 | `docs/images/` | `README.md` 与 `README.zh-CN.md` 使用的 Logo、架构图、新手图文演示截图及前后对比效果图（`image-result.png`） |
 | `image.png` | 仓库根目录的可选示例原图，方便首次上手快速测试 `cli/image.py` |
-| `assets/`、`images/`、`videos/`、`train_data/`、`trained_loras/` | 预建本地工作区与输出目录（通过 `.gitkeep` 保留空目录，所有个人素材与成品均由 `.gitignore` 忽略） |
+| `assets/`、`images/`、`videos/`、`train_data/`、`trained_loras/`、`manga_projects/` | 预建本地工作区与输出目录（通过 `.gitkeep` 保留空目录，所有个人素材与成品均由 `.gitignore` 忽略） |
 
 > [!NOTE]
 > **编码约定**：所有通过 `colab exec -f` 发送到远端执行的脚本（`colab/*.py`）均保持 **100% 纯 ASCII**，以避免中文 Windows 默认 GBK 编码下 `google-colab-cli` 读取文件报错。

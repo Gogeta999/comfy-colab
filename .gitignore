@@ -1,5 +1,5 @@
-# Local input, output, dataset, and trained model directories
-# Track only .gitkeep in the 5 user workspace directories while ignoring all user content
+# Local input, output, dataset, trained model, and manga project directories
+# Track only .gitkeep in the 6 user workspace directories while ignoring all user content
 assets/*
 !assets/.gitkeep
 assets_finished/
@@ -13,6 +13,8 @@ train_data/*
 !train_data/.gitkeep
 trained_loras/*
 !trained_loras/.gitkeep
+manga_projects/*
+!manga_projects/.gitkeep
 character_3d/
 
 # Personal prompt and batch job scratch files
