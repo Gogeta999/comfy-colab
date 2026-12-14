@@ -123,6 +123,7 @@
     display: inline-flex; align-items: center; gap: 5px;
   }
   .char-pill.active { border-color: var(--ok); background: rgba(16,185,129,0.16); color: #a7f3d0; }
+  .char-thumb { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; border: 1px solid var(--border); }
 
   .lora-row {
     display: grid; grid-template-columns: 20px 1fr 56px 24px;
@@ -238,7 +239,14 @@
         <div id="newProjectBox" style="display:none; margin-top:8px; padding-top:8px; border-top:1px solid var(--border);">
           <div class="field"><label>项目 ID (英文/数字/_/-)</label><input id="npName" placeholder="cyber_noir" style="width:100%;" /></div>
           <div class="field"><label>标题</label><input id="npTitle" placeholder="暗夜连载" style="width:100%;" /></div>
-          <div class="field"><label>默认底模</label><input id="npCkpt" value="Manga-Vision-IL-V1.safetensors" style="width:100%;" /></div>
+          <div class="field">
+            <label>渲染引擎</label>
+            <select id="npEngine" style="width:100%;">
+              <option value="qwen21">Qwen-Image-2.1 (推荐 · 语义强 + 角色参考图一致)</option>
+              <option value="illustrious">Illustrious / SDXL (Manga-Vision 底模)</option>
+            </select>
+          </div>
+          <div class="field"><label>Illustrious 备选底模</label><input id="npCkpt" value="Manga-Vision-IL-V1.safetensors" style="width:100%;" /></div>
           <div class="row"><button class="small primary grow" id="btnCreateProject">创建项目</button><button class="small" id="btnCancelProject">取消</button></div>
         </div>
       </div>
@@ -275,13 +283,21 @@
           <button class="small" id="btnToggleNewChar">+ 添加角色</button>
         </div>
         <div id="charList" class="row" style="flex-wrap:wrap;"></div>
-        <div class="hint" style="margin-top:4px;">点击角色胶囊即可插入/取消当前页触发词与角色 LoRA。</div>
+        <div class="hint" style="margin-top:4px;">点击角色胶囊即可绑定到当前页：Qwen 模式下自动附带角色参考图稳住脸和服装！</div>
         <div id="newCharBox" style="display:none; margin-top:8px; padding-top:8px; border-top:1px solid var(--border);">
           <div class="field"><label>角色 ID</label><input id="ncId" placeholder="heroine_a" style="width:100%;" /></div>
-          <div class="field"><label>触发词 / 外观描述</label><input id="ncTrigger" placeholder="1girl, short black hair, scar on cheek" style="width:100%;" /></div>
+          <div class="field"><label>外观描述 / 触发词</label><input id="ncTrigger" placeholder="young woman with short black hair, scar on cheek, dark trench coat" style="width:100%;" /></div>
+          <div class="field">
+            <label>角色参考图（Qwen-Image-2.1 保持同脸/造型，存本地 characters/）</label>
+            <div class="row" style="margin-bottom:4px;">
+              <select id="ncRefSelect" class="grow"><option value="">-- 无参考图 --</option></select>
+              <button class="small" id="btnUploadCharRef" type="button">上传图片</button>
+              <input id="ncRefFile" type="file" accept="image/png,image/jpeg,image/webp" style="display:none;" />
+            </div>
+          </div>
           <div class="grid-2">
-            <div class="field"><label>角色 LoRA (可选)</label><input id="ncLora" placeholder="char_a.safetensors" style="width:100%;" /></div>
-            <div class="field"><label>LoRA 权重</label><input id="ncStrength" type="number" step="0.05" value="0.8" style="width:100%;" /></div>
+            <div class="field"><label>Illustrious LoRA (可选)</label><input id="ncLora" placeholder="char_a.safetensors" style="width:100%;" /></div>
+            <div class="field"><label>LoRA 权重</label><input id="ncStrength" type="number" step="0.05" value="0.85" style="width:100%;" /></div>
           </div>
           <div class="row"><button class="small primary grow" id="btnSaveChar">保存角色</button><button class="small" id="btnCancelChar">取消</button></div>
         </div>
@@ -289,30 +305,46 @@
 
       <div class="card">
         <details id="projDefaultsDetails" open>
-          <summary>项目默认模型与画风 (project.json)</summary>
+          <summary>项目默认引擎、模型与画风 (project.json)</summary>
           <div style="margin-top:8px;">
             <div class="field">
-              <label>默认 Checkpoint 底模</label>
-              <input id="projCkpt" list="ckptSuggestions" style="width:100%;" />
-              <datalist id="ckptSuggestions">
-                <option value="Manga-Vision-IL-V1.safetensors"></option>
-                <option value="Illustrious-XL-v2.0.safetensors"></option>
-              </datalist>
+              <label>默认渲染引擎</label>
+              <select id="projEngine" style="width:100%;">
+                <option value="qwen21">Qwen-Image-2.1 (推荐 · 语义强 + 参考图一致)</option>
+                <option value="illustrious">Illustrious / SDXL (Manga-Vision)</option>
+              </select>
             </div>
-            <div class="field">
-              <div class="row" style="margin-bottom:4px;">
-                <label class="grow" style="margin:0;">默认漫画 LoRA 栈</label>
-                <button class="small" id="btnAddProjLora">+ LoRA</button>
+            <div class="field" id="projQwenBox">
+              <label>Qwen-Image-2.1 质量模式</label>
+              <select id="projQwenTurbo" style="width:100%;">
+                <option value="1">8 步 Turbo 快出（默认，约 10 秒/页）</option>
+                <option value="0">25 步精绘线稿（No-Turbo, CFG 4.0，线稿更锐利）</option>
+              </select>
+            </div>
+            <div id="projIllustriousBox">
+              <div class="field">
+                <label>Illustrious Checkpoint 底模</label>
+                <input id="projCkpt" list="ckptSuggestions" style="width:100%;" />
+                <datalist id="ckptSuggestions">
+                  <option value="Manga-Vision-IL-V1.safetensors"></option>
+                  <option value="Illustrious-XL-v2.0.safetensors"></option>
+                </datalist>
               </div>
-              <div id="projLorasBox"></div>
+              <div class="field">
+                <div class="row" style="margin-bottom:4px;">
+                  <label class="grow" style="margin:0;">Illustrious 漫画 LoRA 栈</label>
+                  <button class="small" id="btnAddProjLora">+ LoRA</button>
+                </div>
+                <div id="projLorasBox"></div>
+              </div>
             </div>
             <div class="field"><label>通用正提示词</label><textarea id="projBasePos" rows="2"></textarea></div>
             <div class="field"><label>通用负提示词</label><textarea id="projBaseNeg" rows="2"></textarea></div>
             <div class="grid-2">
               <div class="field"><label>默认宽</label><input id="projW" type="number" step="8" style="width:100%;" /></div>
               <div class="field"><label>默认高</label><input id="projH" type="number" step="8" style="width:100%;" /></div>
-              <div class="field"><label>默认 Steps</label><input id="projSteps" type="number" style="width:100%;" /></div>
-              <div class="field"><label>默认 CFG</label><input id="projCfg" type="number" step="0.5" style="width:100%;" /></div>
+              <div class="field"><label>Illustrious Steps</label><input id="projSteps" type="number" style="width:100%;" /></div>
+              <div class="field"><label>Illustrious CFG</label><input id="projCfg" type="number" step="0.5" style="width:100%;" /></div>
             </div>
             <button class="primary" id="btnSaveProject" style="width:100%;">保存项目默认设定</button>
           </div>
@@ -339,6 +371,25 @@
         <div class="card-header">
           <span class="card-title" id="editorHeading">页面编辑器</span>
           <span class="hint" id="pageSeedInfo"></span>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:8px;">
+          <div class="field" style="margin-bottom:0;">
+            <label>本页渲染引擎</label>
+            <select id="pgEngine" style="width:100%;">
+              <option value="">继承项目默认</option>
+              <option value="qwen21">Qwen-Image-2.1 (推荐)</option>
+              <option value="illustrious">Illustrious / SDXL</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label>Qwen-Image-2.1 质量模式</label>
+            <select id="pgQwenTurbo" style="width:100%;">
+              <option value="">继承项目默认</option>
+              <option value="1">8 步 Turbo 快出</option>
+              <option value="0">25 步精绘线稿 (No-Turbo)</option>
+            </select>
+          </div>
         </div>
 
         <div class="preset-group" id="presetGroup">
@@ -482,6 +533,7 @@ const state = {
   projects: [],
   projectName: "",
   project: null,
+  characterFiles: [],
   episodes: [],
   episodeId: "",
   episode: null,
@@ -570,8 +622,10 @@ async function selectProjectByName(name, selectEp = "") {
   const data = await api(`/api/projects/${encodeURIComponent(name)}`);
   state.projectName = name;
   state.project = data.project;
+  state.characterFiles = data.character_files || [];
   state.episodes = data.episodes || [];
   renderProjectDefaults();
+  renderCharacterRefOptions();
   renderCharacterLibrary();
 
   const epSel = $("episodeSelect");
@@ -647,15 +701,32 @@ function renderLoraEditor(container, list, onChange) {
 function renderProjectDefaults() {
   const p = state.project;
   if (!p) return;
+  const eng = p.engine || "qwen21";
+  $("projEngine").value = eng;
+  $("projQwenTurbo").value = (p.qwen_turbo === false) ? "0" : "1";
+  $("projQwenBox").style.display = (eng === "qwen21") ? "block" : "none";
+  $("projIllustriousBox").style.display = (eng === "illustrious") ? "block" : "none";
   $("projCkpt").value = p.checkpoint || "";
-  $("projBasePos").value = p.base_positive || "";
-  $("projBaseNeg").value = p.base_negative || "";
+  $("projBasePos").value = (eng === "qwen21") ? (p.qwen_base_positive || "") : (p.base_positive || "");
+  $("projBaseNeg").value = (eng === "qwen21") ? (p.qwen_base_negative || "") : (p.base_negative || "");
   $("projW").value = p.width || 896;
   $("projH").value = p.height || 1152;
   $("projSteps").value = p.steps || 26;
   $("projCfg").value = p.cfg ?? 5.5;
   p.loras = p.loras || [];
   renderLoraEditor($("projLorasBox"), p.loras, () => refreshPromptPreview());
+}
+
+function renderCharacterRefOptions(selected = "") {
+  const sel = $("ncRefSelect");
+  sel.innerHTML = `<option value="">-- 无参考图 --</option>`;
+  for (const fname of state.characterFiles || []) {
+    const opt = document.createElement("option");
+    opt.value = fname;
+    opt.textContent = fname;
+    sel.appendChild(opt);
+  }
+  if (selected) sel.value = selected;
 }
 
 function renderCharacterLibrary() {
@@ -674,8 +745,17 @@ function renderCharacterLibrary() {
     const info = chars[cid];
     const pill = document.createElement("span");
     pill.className = "char-pill" + (activeChars.has(cid) ? " active" : "");
-    pill.title = `${info.trigger || ""}${info.lora ? ` | LoRA: ${info.lora}` : ""}`;
-    pill.innerHTML = `<span>${cid}</span>`;
+    pill.title = `${info.trigger || ""}${info.ref_image ? ` | Ref: ${info.ref_image}` : ""}${info.lora ? ` | LoRA: ${info.lora}` : ""}`;
+    if (info.ref_image && state.projectName) {
+      const img = document.createElement("img");
+      img.className = "char-thumb";
+      img.src = `/api/char-files/${encodeURIComponent(state.projectName)}/${encodeURIComponent(info.ref_image)}`;
+      img.alt = cid;
+      pill.appendChild(img);
+    }
+    const labelSpan = document.createElement("span");
+    labelSpan.textContent = cid;
+    pill.appendChild(labelSpan);
     pill.onclick = () => togglePageCharacter(cid);
 
     const rm = document.createElement("span");
@@ -752,6 +832,8 @@ function renderPageEditor() {
   for (const btn of $("presetGroup").querySelectorAll(".preset-btn")) {
     btn.classList.toggle("active", btn.dataset.preset === (pg.preset || "bw"));
   }
+  $("pgEngine").value = pg.engine || "";
+  $("pgQwenTurbo").value = pg.qwen_turbo === null || pg.qwen_turbo === undefined ? "" : (pg.qwen_turbo ? "1" : "0");
   $("accentField").style.opacity = (pg.preset === "spot_color") ? "1" : "0.7";
   $("pgAccent").value = pg.accent_color || "";
   $("pgPrompt").value = pg.prompt || "";
@@ -795,6 +877,8 @@ function renderPageEditor() {
 function syncEditorToPageObject() {
   const pg = activePage();
   if (!pg) return null;
+  pg.engine = $("pgEngine").value;
+  pg.qwen_turbo = $("pgQwenTurbo").value === "" ? null : ($("pgQwenTurbo").value === "1");
   pg.accent_color = $("pgAccent").value.trim();
   pg.prompt = $("pgPrompt").value;
   pg.negative_extra = $("pgNegExtra").value.trim();
@@ -821,9 +905,17 @@ async function saveCurrentPage(silent = false) {
 
 async function saveProjectSettings() {
   if (!state.project || !state.projectName) return;
+  const eng = $("projEngine").value || "qwen21";
+  state.project.engine = eng;
+  state.project.qwen_turbo = $("projQwenTurbo").value !== "0";
   state.project.checkpoint = $("projCkpt").value.trim() || "Manga-Vision-IL-V1.safetensors";
-  state.project.base_positive = $("projBasePos").value.trim();
-  state.project.base_negative = $("projBaseNeg").value.trim();
+  if (eng === "qwen21") {
+    state.project.qwen_base_positive = $("projBasePos").value.trim();
+    state.project.qwen_base_negative = $("projBaseNeg").value.trim();
+  } else {
+    state.project.base_positive = $("projBasePos").value.trim();
+    state.project.base_negative = $("projBaseNeg").value.trim();
+  }
   state.project.width = parseInt($("projW").value, 10) || 896;
   state.project.height = parseInt($("projH").value, 10) || 1152;
   state.project.steps = parseInt($("projSteps").value, 10) || 26;
@@ -848,8 +940,10 @@ async function refreshPromptPreview() {
     });
     const s = res.spec;
     const lorasTxt = (s.loras || []).map((l) => `${l.name}:${l.strength}`).join(", ") || "(none)";
+    const refsTxt = (s.ref_images || []).join(", ") || "(none)";
     $("promptPreviewBox").textContent =
-      `Checkpoint: ${s.checkpoint}\n` +
+      `Engine:     ${s.engine} (${s.engine === "qwen21" ? (s.turbo ? "8-step Turbo" : "25-step HQ") : s.checkpoint})\n` +
+      `Char Refs:  ${refsTxt}\n` +
       `LoRAs:      ${lorasTxt}\n` +
       `Size/Param: ${s.width}x${s.height} | steps=${s.steps} | cfg=${s.cfg} | ${s.sampler}/${s.scheduler}\n\n` +
       `[POSITIVE]\n${s.positive}\n\n` +
@@ -970,8 +1064,10 @@ async function pollQueue() {
 $("btnCheckColab").onclick = checkColab;
 $("btnCopyBoot").onclick = () => {
   const sess = $("sessionInput").value.trim() || "vid-gpu";
-  const cmd = `colab exec -s ${sess} --env PRELOAD=manga --timeout 0 -f colab/server.py`;
-  navigator.clipboard.writeText(cmd).then(() => showToast("已复制 Colab 启动命令"));
+  const eng = (state.project && state.project.engine) || "qwen21";
+  const preload = eng === "qwen21" ? "qwen" : "manga,qwen";
+  const cmd = `colab exec -s ${sess} --env PRELOAD=${preload} --timeout 0 -f colab/server.py`;
+  navigator.clipboard.writeText(cmd).then(() => showToast(`已复制 Colab 启动命令 (PRELOAD=${preload})`));
 };
 $("btnCopyUi").onclick = () => {
   const sess = $("sessionInput").value.trim() || "vid-gpu";
@@ -991,12 +1087,17 @@ $("btnCreateProject").onclick = async () => {
     const name = $("npName").value.trim();
     const res = await api("/api/projects", {
       method: "POST",
-      body: { name, title: $("npTitle").value.trim(), checkpoint: $("npCkpt").value.trim() },
+      body: {
+        name,
+        title: $("npTitle").value.trim(),
+        engine: $("npEngine").value,
+        checkpoint: $("npCkpt").value.trim(),
+      },
     });
     $("newProjectBox").style.display = "none";
     $("npName").value = "";
     $("npTitle").value = "";
-    showToast(`项目 ${res.project.name} 创建成功`);
+    showToast(`项目 ${res.project.name} 创建成功 (${res.project.engine})`);
     await loadProjects(res.project.name);
   } catch (err) { alert(err.message); }
 };
@@ -1032,23 +1133,59 @@ $("btnToggleNewChar").onclick = () => {
   box.style.display = box.style.display === "none" ? "block" : "none";
 };
 $("btnCancelChar").onclick = () => { $("newCharBox").style.display = "none"; };
+$("btnUploadCharRef").onclick = () => $("ncRefFile").click();
+$("ncRefFile").onchange = async (ev) => {
+  const file = ev.target.files && ev.target.files[0];
+  if (!file || !state.projectName) return;
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      const res = await api(`/api/projects/${encodeURIComponent(state.projectName)}/characters/upload`, {
+        method: "POST",
+        body: { filename: file.name, data_base64: reader.result },
+      });
+      if (!state.characterFiles.includes(res.filename)) state.characterFiles.push(res.filename);
+      renderCharacterRefOptions(res.filename);
+      showToast(`已上传角色参考图: ${res.filename}`);
+    } catch (err) { alert(err.message); }
+  };
+  reader.readAsDataURL(file);
+  ev.target.value = "";
+};
+
 $("btnSaveChar").onclick = async () => {
   const cid = $("ncId").value.trim();
   if (!cid) return alert("请填写角色 ID");
   state.project.characters = state.project.characters || {};
   state.project.characters[cid] = {
     trigger: $("ncTrigger").value.trim(),
+    ref_image: $("ncRefSelect").value || "",
     lora: $("ncLora").value.trim(),
-    lora_strength: parseFloat($("ncStrength").value) || 0.8,
+    lora_strength: parseFloat($("ncStrength").value) || 0.85,
   };
   await saveProjectSettings();
   $("ncId").value = "";
   $("ncTrigger").value = "";
+  $("ncRefSelect").value = "";
   $("ncLora").value = "";
   $("newCharBox").style.display = "none";
   renderCharacterLibrary();
   renderPageEditor();
 };
+
+$("projEngine").onchange = () => {
+  if (!state.project) return;
+  state.project.engine = $("projEngine").value;
+  renderProjectDefaults();
+  refreshPromptPreview();
+};
+$("projQwenTurbo").onchange = () => {
+  if (!state.project) return;
+  state.project.qwen_turbo = $("projQwenTurbo").value !== "0";
+  refreshPromptPreview();
+};
+$("pgEngine").onchange = () => refreshPromptPreview();
+$("pgQwenTurbo").onchange = () => refreshPromptPreview();
 
 $("btnAddProjLora").onclick = () => {
   if (!state.project) return;

@@ -338,6 +338,7 @@ def main():
         os.sync()
         print(f"Saved copy to Drive: {drive_dest}", flush=True)
 
+    print(f"SEED_USED={seed}", flush=True)
     print(f"OUTPUT_REMOTE={remote_out}", flush=True)
 
 

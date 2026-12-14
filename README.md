@@ -190,7 +190,7 @@ python cli/image.py --image "image.png" --prompt "Keep the person's face, hair, 
 | **Image-to-Video (I2V)** | **Wan 2.2 14B I2V** (4-step LightX2V dual LoRA) | `L4` (24 GB) / `A100` | ~36.5 GB (6 base files) | `cli/video.py --mode wan22` + `colab/render_video.py` |
 | **Text/Image-to-Video + Stereo Audio** | **MiniMax H3** (33B, native 24fps stereo audio) | `A100` / `G4` / `H100` | ~36.3 GB (6 base files) | `cli/video.py --mode minimax` + `colab/render_video.py` |
 | **Character LoRA Fine-Tuning** | **Qwen-Image-2.1** via `ostris/ai-toolkit` | `L4` (24 GB) / `A100` | Uses Qwen-Image-2.1 base | `cli/train_lora.py` + `colab/train_lora.py` |
-| **Serialized Manga CLI & Web Studio** | **Illustrious / SDXL** (`Manga-Vision-IL-V1` + manga LoRAs + optional Qwen-2.1 refine) | `L4` (24 GB) / `A100` | ~7.9 GB (1 ckpt + 3 LoRAs) | `cli/manga.py` + `cli/manga_web.py` + `colab/render_manga.py` |
+| **Serialized Manga CLI & Web Studio** | **Qwen-Image-2.1 Omni** *(default, multi-ref char consistency)* + **Illustrious / SDXL** | `L4` (24 GB) / `A100` | Uses Qwen-2.1 or ~7.9 GB manga pack | `cli/manga.py` + `cli/manga_web.py` + `colab/render_manga.py` |
 | **Optional Browser 3-in-1 Workflow** | **FLUX / Illustrious / Z-Image** lazy-switch | `L4` / `A100` | Varies by checkpoint | `workflows/3in1_switch.json` |
 
 <details>
@@ -403,25 +403,27 @@ colab stop -s train-gpu
 
 ### 5 · Serialized Manga CLI & Local Manga Web Studio (`cli/manga.py` + `cli/manga_web.py`)
 
-Organize ongoing manga into local **Project → Episode → Page** workspaces under `manga_projects/` (strictly gitignored except `.gitkeep`, never written to Google Drive unless `--save-drive`) and render on your remote Colab GPU using Illustrious/SDXL checkpoints & LoRAs (`Manga-Vision-IL-V1`, `Manga_Mode_Illustrious`, `Monochrome_Comic_IL2.0`, `BandW-Manga`) plus optional **Qwen-Image-2.1** page refinement.
+Organize ongoing manga into local **Project → Episode → Page** workspaces under `manga_projects/` (strictly gitignored except `.gitkeep`, never written to Google Drive unless `--save-drive`). Supports **dual engines** out of the box:
+- **`qwen21` (Default / Recommended)** — Powered by **Qwen-Image-2.1 Omni**: strong natural-language panel/action understanding, clean B&W ink & selective spot color, **8-step Turbo or 25-step crisp HQ lineart**, and **automatic multi-image character consistency** by attaching reference sheets uploaded into `characters/` (no LoRA training required).
+- **`illustrious` (Optional SDXL)** — `Manga-Vision-IL-V1` + `Manga_Mode_Illustrious` / `Monochrome_Comic_IL2.0` / `BandW-Manga` LoRAs.
 
-1. **Boot Colab with manga SSD preload** (add `,qwen` if you also want Qwen-Image-2.1 local polish):
+1. **Boot Colab** (`PRELOAD=qwen` for Qwen-2.1 manga, or `PRELOAD=manga,qwen` if also using Illustrious checkpoints):
    ```bash
-   colab exec -s vid-gpu --env PRELOAD=manga --timeout 0 -f colab/server.py
+   colab exec -s vid-gpu --env PRELOAD=qwen --timeout 0 -f colab/server.py
    ```
 2. **Option A — Local Lightweight Manga Web Studio** (`127.0.0.1:8788`, zero npm/Node, zero VPS/Cloudflare):
    ```bash
    python cli/manga_web.py
    ```
-   Provides a 3-column dark studio: Project/Episode & character library on the left, page script editor with 3 built-in anti-color-bleed presets (**Pure B&W**, **Spot Color / Selective Color**, **Multi-Panel Comic Page**) + LoRA sliders + Qwen-2.1 refine in the center, and a live Colab log + episode gallery with **Before/After `_history/` comparison** on the right.
+   Provides a 3-column dark studio: Project/Episode & character library (with **direct character reference image upload**) on the left, page script editor with **Qwen-2.1 / Illustrious engine switch**, 3 built-in anti-color-bleed presets (**Pure B&W**, **Spot Color**, **Multi-Panel Comic Page**), 8-step/25-step toggle, and Qwen-2.1 refine in the center, plus a live Colab log & gallery with **Before/After `_history/` comparison** on the right.
 3. **Option B — Manga CLI (`cli/manga.py`)**:
    ```bash
-   python cli/manga.py init-project cyber_noir --title "Cyber Noir"
+   python cli/manga.py init-project cyber_noir --title "Cyber Noir" --engine qwen21
    python cli/manga.py new-episode cyber_noir ep01 --title "Rainy Night" --pages 0
    python cli/manga.py add-page cyber_noir ep01 --preset bw -p "1girl standing on a rainy Tokyo rooftop, dramatic wind"
    python cli/manga.py add-page cyber_noir ep01 --preset spot_color --accent "glowing red eyes, crimson scarf" -p "close-up dramatic gaze"
    python cli/manga.py render cyber_noir ep01              # batch render unrendered pages (auto-skips finished)
-   python cli/manga.py render cyber_noir ep01 --page p002 --reroll
+   python cli/manga.py render cyber_noir ep01 --page p002 --hq --reroll
    python cli/manga.py render cyber_noir ep01 --page p002 --refine "Fix hand fingers and sharpen screentone shading"
    ```
 

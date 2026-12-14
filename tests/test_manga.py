@@ -99,7 +99,7 @@ class TestMangaProjectAndPresets(unittest.TestCase):
             self.assertEqual([p["id"] for p in reloaded["pages"]], ["p002", "p003"])
 
     def test_compose_presets_and_spot_color_anti_bleed_guard(self) -> None:
-        project = cli_manga.default_project_data("demo")
+        project = cli_manga.default_project_data("demo", engine="illustrious")
         # Deliberately include 'color' and 'chromatic' in base_negative to verify spot_color strips them.
         project["base_negative"] = "lowres, color, chromatic, watermark"
         project["characters"] = {
@@ -156,6 +156,42 @@ class TestMangaProjectAndPresets(unittest.TestCase):
         comic_spec = cli_manga.compose_render_spec(project, comic_page)
         self.assertIn("split panels", comic_spec["positive"].lower())
         self.assertIn("gibberish text", comic_spec["negative"].lower())
+
+    def test_compose_qwen21_manga_engine_with_char_refs_and_hq_mode(self) -> None:
+        project = cli_manga.default_project_data("qwen_demo", engine="qwen21")
+        project["characters"] = {
+            "ren": {
+                "trigger": "young woman with short black hair and cheek scar",
+                "ref_image": "ren_sheet.png",
+                "lora": "should_not_leak_sdxl_lora.safetensors",
+            }
+        }
+        page = cli_manga.default_page_data(
+            "p001",
+            prompt="standing on a rainy Tokyo rooftop drawing a katana",
+            preset="spot_color",
+            accent_color="glowing crimson eyes",
+            characters=["ren"],
+        )
+        # Default 8-step turbo mode
+        spec = cli_manga.compose_render_spec(project, page)
+        self.assertEqual(spec["engine"], "qwen21")
+        self.assertTrue(spec["turbo"])
+        self.assertEqual(spec["steps"], 8)
+        self.assertEqual(spec["cfg"], 1.0)
+        self.assertEqual(spec["ref_images"], ["ren_sheet.png"])
+        self.assertEqual(spec["loras"], [])
+        self.assertIn("reference image", spec["positive"].lower())
+        self.assertIn("glowing crimson eyes", spec["positive"].lower())
+        neg_parts = [t.strip().lower() for t in spec["negative"].split(",")]
+        self.assertNotIn("color", neg_parts)
+        self.assertNotIn("chromatic", neg_parts)
+
+        # HQ 25-step non-turbo mode
+        hq_spec = cli_manga.compose_render_spec(project, page, hq_override=True)
+        self.assertFalse(hq_spec["turbo"])
+        self.assertEqual(hq_spec["steps"], 25)
+        self.assertEqual(hq_spec["cfg"], 4.0)
 
 
 class TestRenderMangaGraph(unittest.TestCase):
@@ -281,9 +317,22 @@ class TestMangaWebApi(unittest.TestCase):
             self.assertIn("Manga Studio", html)
 
         # Create project -> episode -> add page -> update page -> preview prompt
-        code, created_p = self._req("POST", "/api/projects", {"name": "noir_one", "title": "Noir One"})
+        code, created_p = self._req(
+            "POST", "/api/projects", {"name": "noir_one", "title": "Noir One", "engine": "qwen21"}
+        )
         self.assertEqual(code, 201)
         self.assertEqual(created_p["project"]["name"], "noir_one")
+        self.assertEqual(created_p["project"]["engine"], "qwen21")
+
+        # Upload character reference image via base64 JSON API
+        code, uploaded = self._req(
+            "POST",
+            "/api/projects/noir_one/characters/upload",
+            {"filename": "heroine ref.png", "data_base64": "data:image/png;base64,iVBORw0KGgo="},
+        )
+        self.assertEqual(code, 201)
+        self.assertEqual(uploaded["filename"], "heroine_ref.png")
+        self.assertTrue((self.root / "noir_one" / "characters" / "heroine_ref.png").is_file())
 
         code, created_e = self._req(
             "POST",

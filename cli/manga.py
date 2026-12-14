@@ -1,4 +1,4 @@
-"""Local CLI and project manager for Colab-backed Illustrious/SDXL manga workflows."""
+"""Local CLI and project manager for Colab-backed Qwen-Image-2.1 & Illustrious manga workflows."""
 
 from __future__ import annotations
 
@@ -26,6 +26,11 @@ REMOTE_MANGA_WORKER = os.path.join(REPO_ROOT, "colab", "render_manga.py")
 REMOTE_QWEN_WORKER = os.path.join(REPO_ROOT, "colab", "render_image.py")
 
 SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
+MAX_CHAR_IMAGE_BYTES = 10 * 1024 * 1024
+
+ENGINES = ("qwen21", "illustrious")
+DEFAULT_ENGINE = "qwen21"
 
 DEFAULT_CHECKPOINT = "Manga-Vision-IL-V1.safetensors"
 KNOWN_CHECKPOINTS = [
@@ -84,6 +89,47 @@ PRESETS = {
 
 SPOT_COLOR_BLOCKED_NEGATIVES = {"color", "colorful", "chromatic"}
 
+QWEN_PRESETS = {
+    "bw": {
+        "label": "Pure B&W Seinen Manga",
+        "label_zh": "纯黑白青年漫原稿",
+        "positive": (
+            "Japanese seinen black-and-white manga illustration, pure black ink G-pen lineart, "
+            "crisp screentone shading, high contrast monochrome ink drawing, dramatic shadows, "
+            "no color, no painterly shading, no 3D render"
+        ),
+        "negative": (
+            "color, colorful, full color, painterly, watercolor, oil painting, "
+            "3D render, photorealistic, blurry, watermark"
+        ),
+    },
+    "spot_color": {
+        "label": "Selective Color (Spot Color)",
+        "label_zh": "黑白局部上色",
+        "positive": (
+            "Japanese seinen black-and-white manga illustration, pure black ink G-pen lineart, "
+            "crisp screentone shading, high contrast monochrome ink drawing"
+        ),
+        "negative": (
+            "full color, multicolored, rainbow, oversaturated, color background, "
+            "painterly, 3D render, photorealistic, blurry, watermark"
+        ),
+    },
+    "comic_page": {
+        "label": "Multi-Panel Comic Page",
+        "label_zh": "多格分镜页",
+        "positive": (
+            "Japanese seinen black-and-white manga page with dynamic split panels and crisp black panel borders, "
+            "pure black ink G-pen lineart, screentone shading, high contrast monochrome, "
+            "clean sequential layout, no color, no 3D render"
+        ),
+        "negative": (
+            "color, colorful, full color, gibberish text, blurry text, "
+            "3D render, painterly, watermark"
+        ),
+    },
+}
+
 
 def now_iso() -> str:
     """Return local ISO-8601 timestamp without microseconds."""
@@ -138,11 +184,19 @@ def default_project_data(
     name: str,
     title: str = "",
     checkpoint: str = DEFAULT_CHECKPOINT,
+    engine: str = DEFAULT_ENGINE,
 ) -> dict:
+    if engine not in ENGINES:
+        raise ValueError(f"Unknown engine '{engine}'. Choose from: {', '.join(ENGINES)}")
     ts = now_iso()
     return {
         "name": name,
         "title": title.strip() or name,
+        "engine": engine,
+        "qwen_turbo": True,
+        "qwen_loras": [],
+        "qwen_base_positive": "",
+        "qwen_base_negative": "",
         "created_at": ts,
         "updated_at": ts,
         "checkpoint": checkpoint.strip() or DEFAULT_CHECKPOINT,
@@ -173,6 +227,9 @@ def default_page_data(
     return {
         "id": validate_slug(page_id, "page id"),
         "title": title.strip() or page_id,
+        "engine": "",
+        "qwen_turbo": None,
+        "qwen_loras": None,
         "preset": preset,
         "prompt": prompt.strip(),
         "accent_color": accent_color.strip(),
@@ -198,6 +255,7 @@ def init_project(
     project_name: str,
     title: str = "",
     checkpoint: str = DEFAULT_CHECKPOINT,
+    engine: str = DEFAULT_ENGINE,
     projects_root: Path | str = DEFAULT_PROJECTS_ROOT,
 ) -> dict:
     """Create a new manga project directory and project.json."""
@@ -208,9 +266,34 @@ def init_project(
         raise FileExistsError(f"Project already exists: {slug}")
     (proj_dir / "characters").mkdir(parents=True, exist_ok=True)
     (proj_dir / "episodes").mkdir(parents=True, exist_ok=True)
-    data = default_project_data(slug, title=title, checkpoint=checkpoint)
+    data = default_project_data(slug, title=title, checkpoint=checkpoint, engine=engine)
     _write_json_atomic(proj_file, data)
     return data
+
+
+def save_character_image(
+    project_name: str,
+    filename: str,
+    raw_bytes: bytes,
+    projects_root: Path | str = DEFAULT_PROJECTS_ROOT,
+) -> str:
+    """Save an uploaded character reference image into <project>/characters/ safely."""
+    load_project(project_name, projects_root)
+    if not raw_bytes:
+        raise ValueError("Uploaded image is empty.")
+    if len(raw_bytes) > MAX_CHAR_IMAGE_BYTES:
+        raise ValueError(f"Image exceeds {MAX_CHAR_IMAGE_BYTES // (1024 * 1024)} MB limit.")
+    base = Path(str(filename or "")).name
+    stem = re.sub(r"[^A-Za-z0-9_-]+", "_", Path(base).stem).strip("_-") or "char_ref"
+    ext = Path(base).suffix.lower()
+    if ext not in ALLOWED_IMAGE_EXTS:
+        raise ValueError(f"Unsupported image format '{ext}'. Use: {', '.join(sorted(ALLOWED_IMAGE_EXTS))}")
+    char_dir = get_project_dir(project_name, projects_root) / "characters"
+    char_dir.mkdir(parents=True, exist_ok=True)
+    safe_name = f"{stem[:48]}{ext}"
+    dest = safe_resolve_under(char_dir, safe_name)
+    dest.write_bytes(raw_bytes)
+    return safe_name
 
 
 def load_project(project_name: str, projects_root: Path | str = DEFAULT_PROJECTS_ROOT) -> dict:
@@ -468,9 +551,15 @@ def merge_tags(*chunks: str, exclude_lower: set[str] | None = None) -> str:
     return ", ".join(out)
 
 
-def resolve_effective_loras(project: dict, page: dict) -> list[dict]:
-    """Combine project/page LoRAs and referenced character LoRAs."""
-    raw_loras = page["loras"] if page.get("loras") is not None else (project.get("loras") or [])
+def resolve_effective_loras(project: dict, page: dict, engine: str = "illustrious") -> list[dict]:
+    """Combine project/page LoRAs and referenced character LoRAs for the chosen engine."""
+    if engine == "qwen21":
+        raw_loras = page["qwen_loras"] if page.get("qwen_loras") is not None else (project.get("qwen_loras") or [])
+        char_lora_key = "qwen_lora"
+    else:
+        raw_loras = page["loras"] if page.get("loras") is not None else (project.get("loras") or [])
+        char_lora_key = "lora"
+
     active: list[dict] = []
     seen_names: set[str] = set()
 
@@ -494,7 +583,7 @@ def resolve_effective_loras(project: dict, page: dict) -> list[dict]:
         cdata = char_map.get(cid)
         if not isinstance(cdata, dict):
             continue
-        clora = str(cdata.get("lora") or "").strip()
+        clora = str(cdata.get(char_lora_key) or "").strip()
         if not clora:
             continue
         low = clora.replace("\\", "/").lower()
@@ -504,29 +593,120 @@ def resolve_effective_loras(project: dict, page: dict) -> list[dict]:
         active.append(
             {
                 "name": clora,
-                "strength": float(cdata.get("lora_strength", 0.8)),
+                "strength": float(cdata.get("lora_strength", 0.85)),
                 "enabled": True,
             }
         )
     return active
 
 
-def compose_render_spec(project: dict, page: dict) -> dict:
-    """Resolve prompts, anti-color-bleed rules, LoRAs, and sampling params for a page."""
+def compose_render_spec(
+    project: dict,
+    page: dict,
+    engine_override: str = "",
+    hq_override: bool = False,
+) -> dict:
+    """Resolve prompts, anti-color-bleed rules, refs, LoRAs, and sampling params."""
     preset_key = str(page.get("preset") or "bw").strip()
     if preset_key not in PRESETS:
         raise ValueError(f"Unknown preset '{preset_key}'. Choose from: {', '.join(PRESETS)}")
-    preset = PRESETS[preset_key]
 
-    active_loras = resolve_effective_loras(project, page)
-    has_manga_mode = any("manga_mode" in item["name"].lower() for item in active_loras)
+    engine = str(engine_override or page.get("engine") or project.get("engine") or DEFAULT_ENGINE).strip().lower()
+    if engine not in ENGINES:
+        raise ValueError(f"Unknown engine '{engine}'. Choose from: {', '.join(ENGINES)}")
 
-    char_triggers: list[str] = []
     char_map = project.get("characters") or {}
+    char_triggers: list[str] = []
+    ref_images: list[str] = []
+    seen_refs: set[str] = set()
     for cid in page.get("characters") or []:
         cdata = char_map.get(cid)
-        if isinstance(cdata, dict) and str(cdata.get("trigger") or "").strip():
-            char_triggers.append(str(cdata["trigger"]).strip())
+        if not isinstance(cdata, dict):
+            continue
+        trig = str(cdata.get("trigger") or "").strip()
+        if trig:
+            char_triggers.append(trig)
+        ref = str(cdata.get("ref_image") or "").strip()
+        if ref and ref not in seen_refs:
+            seen_refs.add(ref)
+            ref_images.append(ref)
+
+    width = int(page.get("width") or project.get("width") or 896)
+    height = int(page.get("height") or project.get("height") or 1152)
+    accent = str(page.get("accent_color") or "").strip()
+    exclude_neg = SPOT_COLOR_BLOCKED_NEGATIVES if preset_key == "spot_color" else None
+
+    if engine == "qwen21":
+        q_preset = QWEN_PRESETS[preset_key]
+        active_loras = resolve_effective_loras(project, page, engine="qwen21")
+        qwen_turbo = (
+            False
+            if hq_override
+            else (
+                bool(page["qwen_turbo"])
+                if page.get("qwen_turbo") is not None
+                else bool(project.get("qwen_turbo", True))
+            )
+        )
+        steps = int(page.get("steps")) if page.get("steps") else (8 if qwen_turbo else 25)
+        cfg = (
+            float(page["cfg"])
+            if page.get("cfg") is not None
+            else (1.0 if qwen_turbo else 4.0)
+        )
+
+        sections: list[str] = []
+        if ref_images:
+            sections.append(
+                "Keep the exact face, hairstyle, outfit, and identity of the character(s) from the reference image(s)."
+            )
+        sections.append(q_preset["positive"] + ".")
+        base_q = str(project.get("qwen_base_positive") or "").strip()
+        if base_q:
+            sections.append(base_q)
+        if char_triggers:
+            sections.append("Characters: " + "; ".join(char_triggers) + ".")
+        scene = str(page.get("prompt") or "").strip()
+        if scene:
+            sections.append(scene)
+        if preset_key == "spot_color" and accent:
+            sections.append(
+                f"Selective spot color: ONLY {accent} is vividly colored, everything else strictly pure black and white ink."
+            )
+        elif accent:
+            sections.append(f"Accent color: {accent}.")
+
+        positive = " ".join(s.strip() for s in sections if s and s.strip())
+        negative = merge_tags(
+            q_preset["negative"],
+            str(project.get("qwen_base_negative") or ""),
+            str(page.get("negative_extra") or ""),
+            exclude_lower=exclude_neg,
+        )
+        return {
+            "engine": "qwen21",
+            "preset": preset_key,
+            "checkpoint": "Qwen-Image-2.1 Omni",
+            "turbo": qwen_turbo,
+            "loras": active_loras,
+            "ref_images": ref_images,
+            "positive": positive,
+            "negative": negative,
+            "width": width,
+            "height": height,
+            "steps": steps,
+            "cfg": cfg,
+            "sampler": "euler",
+            "scheduler": "simple",
+            "clip_skip": -1,
+            "denoise": 1.0,
+            "seed": page.get("seed"),
+            "init_image": str(page.get("init_image") or "").strip(),
+        }
+
+    preset = PRESETS[preset_key]
+    active_loras = resolve_effective_loras(project, page, engine="illustrious")
+    has_manga_mode = any("manga_mode" in item["name"].lower() for item in active_loras)
 
     pos_chunks = []
     if has_manga_mode:
@@ -536,14 +716,12 @@ def compose_render_spec(project: dict, page: dict) -> dict:
     pos_chunks.extend(char_triggers)
     pos_chunks.append(str(page.get("prompt") or ""))
 
-    accent = str(page.get("accent_color") or "").strip()
     if preset_key == "spot_color" and accent:
         pos_chunks.append(accent)
         pos_chunks.append("everything else black and white")
     elif accent:
         pos_chunks.append(accent)
 
-    exclude_neg = SPOT_COLOR_BLOCKED_NEGATIVES if preset_key == "spot_color" else None
     negative = merge_tags(
         preset["negative"],
         str(project.get("base_negative") or ""),
@@ -553,8 +731,6 @@ def compose_render_spec(project: dict, page: dict) -> dict:
     positive = merge_tags(*pos_chunks)
 
     checkpoint = str(page.get("checkpoint") or project.get("checkpoint") or DEFAULT_CHECKPOINT).strip()
-    width = int(page.get("width") or project.get("width") or 896)
-    height = int(page.get("height") or project.get("height") or 1152)
     steps = int(page.get("steps") or project.get("steps") or 26)
     cfg = float(page.get("cfg") if page.get("cfg") is not None else (project.get("cfg") if project.get("cfg") is not None else 5.5))
     sampler = str(page.get("sampler") or project.get("sampler") or "euler_ancestral").strip()
@@ -562,9 +738,12 @@ def compose_render_spec(project: dict, page: dict) -> dict:
     clip_skip = int(project.get("clip_skip") if project.get("clip_skip") is not None else -2)
 
     return {
+        "engine": "illustrious",
         "preset": preset_key,
         "checkpoint": checkpoint,
+        "turbo": False,
         "loras": active_loras,
+        "ref_images": [],
         "positive": positive,
         "negative": negative,
         "width": width,
@@ -781,13 +960,16 @@ def render_page(
     seed_override: int | None = None,
     reroll: bool = False,
     save_drive: bool = False,
+    engine_override: str = "",
+    hq_override: bool = False,
     projects_root: Path | str = DEFAULT_PROJECTS_ROOT,
     log_cb=None,
 ) -> dict:
-    """Render one manga page via colab/render_manga.py and update episode.json."""
+    """Render one manga page via Qwen-Image-2.1 or Illustrious on Colab and update episode.json."""
     emit = log_cb or (lambda msg: print(msg, flush=True))
     project = load_project(project_name, projects_root)
     ep = load_episode(project_name, episode_name, projects_root)
+    proj_dir = get_project_dir(project_name, projects_root)
     ep_dir = get_episode_dir(project_name, episode_name, projects_root)
     pid = validate_slug(page_id, "page id")
 
@@ -805,7 +987,7 @@ def render_page(
         emit(f"[SKIP] {project_name}/{episode_name}/{pid} already rendered: {out_abs}")
         return {"skipped": True, "page_id": pid, "output": out_rel, "path": str(out_abs)}
 
-    spec = compose_render_spec(project, page)
+    spec = compose_render_spec(project, page, engine_override=engine_override, hq_override=hq_override)
     if reroll:
         seed = random.randint(1, 2**48 - 1)
     elif seed_override is not None:
@@ -829,47 +1011,91 @@ def render_page(
         else:
             remote_loras.append(item)
 
-    remote_init_name = ""
-    init_raw = spec["init_image"]
-    if init_raw:
-        cand_local = Path(init_raw)
-        if not cand_local.is_absolute():
-            cand_local = safe_resolve_under(ep_dir, init_raw)
-        if not cand_local.is_file():
-            raise FileNotFoundError(f"Init image not found: {cand_local}")
+    if spec["engine"] == "qwen21":
+        char_dir = proj_dir / "characters"
+        remote_refs: list[str] = []
         stamp = datetime.datetime.now().strftime("%H%M%S_%f")[:11]
-        remote_init_name = f"manga_init_{pid}_{stamp}{cand_local.suffix or '.png'}"
-        _upload_file_to_colab(session, cand_local, f"/content/ComfyUI/input/{remote_init_name}", utf8_env, emit)
+        for idx, ref_name in enumerate(spec.get("ref_images") or [], 1):
+            local_ref = safe_resolve_under(char_dir, ref_name)
+            if not local_ref.is_file():
+                raise FileNotFoundError(f"Character reference image not found: {local_ref}")
+            rname = f"manga_ref_{pid}_{stamp}_{idx}{local_ref.suffix or '.png'}"
+            _upload_file_to_colab(session, local_ref, f"/content/ComfyUI/input/{rname}", utf8_env, emit)
+            remote_refs.append(rname)
 
-    job = {
-        "checkpoint": spec["checkpoint"],
-        "loras": remote_loras,
-        "prompt": spec["positive"],
-        "negative_prompt": spec["negative"],
-        "width": spec["width"],
-        "height": spec["height"],
-        "steps": spec["steps"],
-        "cfg": spec["cfg"],
-        "sampler": spec["sampler"],
-        "scheduler": spec["scheduler"],
-        "clip_skip": spec["clip_skip"],
-        "denoise": spec["denoise"],
-        "seed": seed,
-        "init_image": remote_init_name,
-        "filename_prefix": f"{project_name}_{episode_name}_{pid}",
-        "save_drive": bool(save_drive),
-    }
+        if spec["init_image"]:
+            cand_local = Path(spec["init_image"])
+            if not cand_local.is_absolute():
+                cand_local = safe_resolve_under(ep_dir, spec["init_image"])
+            if not cand_local.is_file():
+                raise FileNotFoundError(f"Init image not found: {cand_local}")
+            rname = f"manga_init_{pid}_{stamp}{cand_local.suffix or '.png'}"
+            _upload_file_to_colab(session, cand_local, f"/content/ComfyUI/input/{rname}", utf8_env, emit)
+            remote_refs.append(rname)
+
+        job = {
+            "prompt": spec["positive"],
+            "negative_prompt": spec["negative"],
+            "image_names": remote_refs,
+            "drive_images": [],
+            "steps": spec["steps"],
+            "cfg": spec["cfg"],
+            "turbo": bool(spec["turbo"]),
+            "loras": [{"name": item["name"], "strength": item["strength"]} for item in remote_loras],
+            "resolution": 1024,
+            "width": spec["width"],
+            "height": spec["height"],
+            "seed": seed,
+            "save_drive": bool(save_drive),
+        }
+        worker_script = REMOTE_QWEN_WORKER
+        fallback_remote = "/content/last_image.png"
+        mode_desc = f"qwen21/{'turbo' if spec['turbo'] else 'hq'}, refs={len(remote_refs)}"
+    else:
+        remote_init_name = ""
+        init_raw = spec["init_image"]
+        if init_raw:
+            cand_local = Path(init_raw)
+            if not cand_local.is_absolute():
+                cand_local = safe_resolve_under(ep_dir, init_raw)
+            if not cand_local.is_file():
+                raise FileNotFoundError(f"Init image not found: {cand_local}")
+            stamp = datetime.datetime.now().strftime("%H%M%S_%f")[:11]
+            remote_init_name = f"manga_init_{pid}_{stamp}{cand_local.suffix or '.png'}"
+            _upload_file_to_colab(session, cand_local, f"/content/ComfyUI/input/{remote_init_name}", utf8_env, emit)
+
+        job = {
+            "checkpoint": spec["checkpoint"],
+            "loras": remote_loras,
+            "prompt": spec["positive"],
+            "negative_prompt": spec["negative"],
+            "width": spec["width"],
+            "height": spec["height"],
+            "steps": spec["steps"],
+            "cfg": spec["cfg"],
+            "sampler": spec["sampler"],
+            "scheduler": spec["scheduler"],
+            "clip_skip": spec["clip_skip"],
+            "denoise": spec["denoise"],
+            "seed": seed,
+            "init_image": remote_init_name,
+            "filename_prefix": f"{project_name}_{episode_name}_{pid}",
+            "save_drive": bool(save_drive),
+        }
+        worker_script = REMOTE_MANGA_WORKER
+        fallback_remote = "/content/last_manga.png"
+        mode_desc = f"illustrious/{spec['checkpoint']}"
 
     update_page(project_name, episode_name, pid, {"status": "rendering"}, projects_root=projects_root)
-    emit(f"Dispatching manga render {project_name}/{episode_name}/{pid} (preset={spec['preset']}, seed={seed}) ...")
+    emit(f"Dispatching manga render {project_name}/{episode_name}/{pid} ({mode_desc}, preset={spec['preset']}, seed={seed}) ...")
 
     try:
         remote_out, seed_used = run_colab_worker(
             session,
-            REMOTE_MANGA_WORKER,
+            worker_script,
             job,
             log_cb=emit,
-            fallback_remote="/content/last_manga.png",
+            fallback_remote=fallback_remote,
         )
         out_abs.parent.mkdir(parents=True, exist_ok=True)
         backed_up = backup_existing_output(out_abs)
@@ -890,6 +1116,7 @@ def render_page(
         return {
             "skipped": False,
             "page_id": pid,
+            "engine": spec["engine"],
             "output": out_rel,
             "path": str(out_abs),
             "seed": final_seed,
@@ -982,6 +1209,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_init = sub.add_parser("init-project", help="Create a new manga project under manga_projects/")
     p_init.add_argument("project", help="Project slug (letters, digits, _ or -)")
     p_init.add_argument("--title", default="", help="Display title")
+    p_init.add_argument("--engine", choices=list(ENGINES), default=DEFAULT_ENGINE, help="Default engine (default: qwen21)")
     p_init.add_argument("--checkpoint", default=DEFAULT_CHECKPOINT, help="Default Illustrious/SDXL checkpoint")
 
     p_ep = sub.add_parser("new-episode", help="Create a new episode inside a manga project")
@@ -1013,6 +1241,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p_ren.add_argument("--force", action="store_true", help="Re-render even if output PNG already exists")
     p_ren.add_argument("--reroll", action="store_true", help="Force a brand-new random seed")
     p_ren.add_argument("--seed", type=int, default=None, help="Explicit seed override (single page)")
+    p_ren.add_argument("--engine", choices=list(ENGINES), default="", help="Override engine for this run (qwen21 or illustrious)")
+    p_ren.add_argument("--hq", action="store_true", help="High-quality 25-step non-Turbo Qwen-Image-2.1 pass")
     p_ren.add_argument("--refine", default="", help="Run Qwen-Image-2.1 refinement on an existing page with this instruction")
     p_ren.add_argument("--refine-steps", type=int, default=8, help="Steps for --refine Qwen pass (default: 8)")
     p_ren.add_argument("--save-drive", action="store_true", help="Also copy PNG to Drive AI_Model/outputs/manga/")
@@ -1026,8 +1256,8 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.command == "init-project":
-            proj = init_project(args.project, title=args.title, checkpoint=args.checkpoint)
-            print(f"Created project '{proj['name']}' -> {get_project_dir(proj['name'])}")
+            proj = init_project(args.project, title=args.title, checkpoint=args.checkpoint, engine=args.engine)
+            print(f"Created project '{proj['name']}' (engine={proj['engine']}) -> {get_project_dir(proj['name'])}")
             return 0
 
         if args.command == "new-episode":
@@ -1122,6 +1352,8 @@ def main(argv: list[str] | None = None) -> int:
                     seed_override=args.seed if len(targets) == 1 else None,
                     reroll=args.reroll,
                     save_drive=args.save_drive,
+                    engine_override=args.engine,
+                    hq_override=args.hq,
                 )
                 if res.get("skipped"):
                     skipped += 1

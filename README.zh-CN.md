@@ -186,7 +186,7 @@ python cli/image.py --image "image.png" --prompt "Keep the person's face, hair, 
 | **图生视频（I2V）** | **Wan 2.2 14B I2V**（FP8 + 4 步 LightX2V 双 LoRA） | `L4`（24 GB）起 | ~36.5 GB | `cli/video.py --mode wan22` + `colab/render_video.py` |
 | **文生/图生视频 + 立体声** | **MiniMax H3**（33B W6A8 + 原生 24fps 立体声） | `A100` / `G4` | ~36.3 GB | `cli/video.py --mode minimax` + `colab/render_video.py` |
 | **角色 LoRA 微调训练** | **Qwen-Image-2.1** + **`ostris/ai-toolkit`**（VLM 自动打标） | `L4`（24 GB）起 | 复用底模 + 仅回传 `.safetensors` | `cli/train_lora.py` + `colab/train_lora.py` |
-| **连载漫画 CLI 与本地工作台** | **Illustrious / SDXL**（`Manga-Vision-IL-V1` + 漫画 LoRA + 可选 Qwen-2.1 精修） | `L4`（24 GB）起 | ~7.9 GB（1 底模 + 3 LoRA） | `cli/manga.py` + `cli/manga_web.py` + `colab/render_manga.py` |
+| **连载漫画 CLI 与本地工作台** | **Qwen-Image-2.1 Omni**（默认主力，多图角色一致）+ **Illustrious / SDXL** 双引擎 | `L4`（24 GB）起 | 复用 Qwen-2.1 或 ~7.9 GB 漫画包 | `cli/manga.py` + `cli/manga_web.py` + `colab/render_manga.py` |
 | **可选网页端三合一工作流** | **FLUX / Illustrious / Z-Image** 懒加载切换工作流 | 视所选底模而定 | 按需自备底模 | `workflows/3in1_switch.json` |
 
 <details>
@@ -416,25 +416,27 @@ python cli/train_lora.py --data-dir train_data --name my_char_v1 --trigger "ohwx
 
 ### ⑤ 连载漫画 CLI 与本地轻量漫画工作台（`cli/manga.py` + `cli/manga_web.py`）
 
-以 **Project → Episode → Page** 结构在本地 `manga_projects/` 管理连载漫画工程（`.gitignore` 严格忽略所有作品与角色素材，仅保留 `.gitkeep`，默认不写入 Google Drive），通过本机挂远端 Colab GPU 驱动 Illustrious / SDXL 漫画底模与 LoRA（`Manga-Vision-IL-V1`、`Manga_Mode_Illustrious`、`Monochrome_Comic_IL2.0`、`BandW-Manga`），并支持可选 **Qwen-Image-2.1** 局部精修：
+以 **Project → Episode → Page** 结构在本地 `manga_projects/` 管理连载漫画工程（`.gitignore` 严格忽略所有作品与角色素材，仅保留 `.gitkeep`，默认不写入 Google Drive），原生支持**双引擎切换**：
+- **`qwen21`（默认推荐）**：由 **Qwen-Image-2.1 Omni** 驱动，原生理解中英文复杂剧情与分镜构图、局部上色指哪打哪，支持 **8 步快出 / 25 步精绘线稿**，并支持在角色库上传参考图（存 `characters/`）**自动保持整话人物同脸/同造型**（免练 LoRA）。
+- **`illustrious`（可选 SDXL）**：驱动 `Manga-Vision-IL-V1` + `Manga_Mode_Illustrious` / `Monochrome_Comic_IL2.0` / `BandW-Manga` 等漫画 LoRA。
 
-1. **启动 Colab 并预热漫画模型**（若同时需要 Qwen-Image-2.1 精修可写 `--env PRELOAD=manga,qwen`）：
+1. **启动 Colab**（主力用 Qwen-2.1 直接 `PRELOAD=qwen`；若同时切 Illustrious 可写 `PRELOAD=manga,qwen`）：
    ```bash
-   colab exec -s vid-gpu --env PRELOAD=manga --timeout 0 -f colab/server.py
+   colab exec -s vid-gpu --env PRELOAD=qwen --timeout 0 -f colab/server.py
    ```
 2. **方式 A：启动本地轻量漫画网页工作台**（仅监听 `127.0.0.1:8788`，零 Node/npm、零公网隧道）：
    ```bash
    python cli/manga_web.py
    ```
-   三栏深色创作界面：左侧切换/新建 Project 与 Episode、管理角色设定一键插入和默认底模/LoRA 栈；中间编辑每页分镜脚本并一键切换 3 种防串色预设（**纯黑白原稿** / **黑白局部上色** / **多格分镜页**），支持单页生成、换种子重抽、整话批量续跑与 Qwen-2.1 精修；右侧实时显示渲染日志、成品画廊与 `_history/` 历史版本左右对比。
+   三栏深色创作界面：左侧切换/新建 Project 与 Episode、上传角色参考图并一键绑定；中间自由切换 **Qwen-Image-2.1 / Illustrious** 引擎、8 步快出/25 步精绘、3 种防串色预设（**纯黑白原稿** / **黑白局部上色** / **多格分镜页**），支持单页生成、换种子重抽、整话续跑与 Qwen-2.1 精修；右侧实时显示渲染日志、成品画廊与 `_history/` 历史版本左右对比。
 3. **方式 B：命令行直接管理与渲染（`cli/manga.py`）**：
    ```bash
-   python cli/manga.py init-project cyber_noir --title "暗夜连载"
+   python cli/manga.py init-project cyber_noir --title "暗夜连载" --engine qwen21
    python cli/manga.py new-episode cyber_noir ep01 --title "第一话：雨夜" --pages 0
    python cli/manga.py add-page cyber_noir ep01 --preset bw -p "1girl standing on a rainy Tokyo rooftop, dramatic wind"
    python cli/manga.py add-page cyber_noir ep01 --preset spot_color --accent "glowing red eyes, crimson scarf" -p "close-up dramatic gaze"
    python cli/manga.py render cyber_noir ep01              # 整话批量渲染（断点自动跳过已生成页）
-   python cli/manga.py render cyber_noir ep01 --page p002 --reroll
+   python cli/manga.py render cyber_noir ep01 --page p002 --hq --reroll
    python cli/manga.py render cyber_noir ep01 --page p002 --refine "保持人物脸和构图不变，修复右手五指并增强网点层次"
    ```
 

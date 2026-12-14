@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import collections
 import datetime
 import json
@@ -127,6 +128,8 @@ class StudioState:
                         seed_override=job.get("seed"),
                         reroll=bool(job.get("reroll", False)),
                         save_drive=bool(job.get("save_drive", False)),
+                        engine_override=str(job.get("engine") or ""),
+                        hq_override=bool(job.get("hq", False)),
                         projects_root=self.projects_root,
                         log_cb=self.append_log,
                     )
@@ -180,7 +183,7 @@ def _make_handler(state: StudioState):
             length = int(self.headers.get("Content-Length", "0") or "0")
             if length <= 0:
                 return {}
-            if length > 4 * 1024 * 1024:
+            if length > 16 * 1024 * 1024:
                 raise ValueError("Request body too large.")
             raw = self.rfile.read(length)
             return json.loads(raw.decode("utf-8"))
@@ -217,7 +220,10 @@ def _make_handler(state: StudioState):
                         {
                             "ok": True,
                             "session": state.default_session,
+                            "engines": list(manga.ENGINES),
+                            "default_engine": manga.DEFAULT_ENGINE,
                             "presets": manga.PRESETS,
+                            "qwen_presets": manga.QWEN_PRESETS,
                             "known_checkpoints": manga.KNOWN_CHECKPOINTS,
                             "default_loras": manga.DEFAULT_LORAS,
                         }
@@ -296,9 +302,28 @@ def _make_handler(state: StudioState):
                         body.get("name", ""),
                         title=body.get("title", ""),
                         checkpoint=body.get("checkpoint") or manga.DEFAULT_CHECKPOINT,
+                        engine=body.get("engine") or manga.DEFAULT_ENGINE,
                         projects_root=state.projects_root,
                     )
                     self._send_json({"project": proj}, HTTPStatus.CREATED)
+                    return
+
+                if (
+                    len(parts) == 5
+                    and parts[:2] == ["api", "projects"]
+                    and parts[3] == "characters"
+                    and parts[4] == "upload"
+                ):
+                    proj_name = parts[2]
+                    filename = str(body.get("filename") or "").strip()
+                    raw_b64 = str(body.get("data_base64") or "").strip()
+                    if "," in raw_b64 and raw_b64.startswith("data:"):
+                        raw_b64 = raw_b64.split(",", 1)[1]
+                    img_bytes = base64.b64decode(raw_b64, validate=True)
+                    saved_name = manga.save_character_image(
+                        proj_name, filename, img_bytes, projects_root=state.projects_root
+                    )
+                    self._send_json({"filename": saved_name}, HTTPStatus.CREATED)
                     return
 
                 if len(parts) == 4 and parts[:2] == ["api", "projects"] and parts[3] == "episodes":
@@ -350,6 +375,8 @@ def _make_handler(state: StudioState):
                     reroll = bool(body.get("reroll", False))
                     seed = body.get("seed")
                     save_drive = bool(body.get("save_drive", False))
+                    engine_ov = str(body.get("engine") or "").strip()
+                    hq_ov = bool(body.get("hq", False))
 
                     ep = manga.load_episode(proj_name, ep_name, state.projects_root)
                     if page_id:
@@ -367,6 +394,8 @@ def _make_handler(state: StudioState):
                                 "reroll": reroll,
                                 "seed": int(seed) if seed is not None and str(seed).strip() != "" else None,
                                 "save_drive": save_drive,
+                                "engine": engine_ov,
+                                "hq": hq_ov,
                             }
                         ]
                     else:
@@ -381,6 +410,8 @@ def _make_handler(state: StudioState):
                                 "reroll": reroll,
                                 "seed": None,
                                 "save_drive": save_drive,
+                                "engine": engine_ov,
+                                "hq": hq_ov,
                             }
                             for pg in ep.get("pages") or []
                         ]
