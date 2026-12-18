@@ -573,23 +573,23 @@ def main():
         os.sync()
         downloaded.append((rel_path, dl_size))
 
-    print("\n=== Download Summary ===")
-    print(f"Downloaded: {len(downloaded)}, Skipped: {len(skipped)}")
+    print("\n=== Download Summary ===", flush=True)
+    print(f"Downloaded: {len(downloaded)}, Skipped: {len(skipped)}", flush=True)
     for rel_path, dl_size in downloaded:
-        print(f"  + {rel_path} ({dl_size / 1024**3:.2f} GB)")
+        print(f"  + {rel_path} ({dl_size / 1024**3:.2f} GB)", flush=True)
 
     os.sync()
     if FLUSH_AND_UNMOUNT:
-        print("Flushing Google Drive cache (drive.flush_and_unmount)...")
+        print("Flushing Google Drive cache (drive.flush_and_unmount)...", flush=True)
         try:
             from google.colab import drive
 
             drive.flush_and_unmount()
-            print("Google Drive flushed and unmounted cleanly.")
+            print("Google Drive flushed and unmounted cleanly.", flush=True)
         except Exception as exc:
-            print(f"Note: flush_and_unmount skipped or raised ({exc}); os.sync() already ran.")
+            print(f"Note: flush_and_unmount skipped or raised ({exc}); os.sync() already ran.", flush=True)
     else:
-        print("FLUSH_AND_UNMOUNT=False: skipped drive.flush_and_unmount() (os.sync completed).")
+        print("FLUSH_AND_UNMOUNT=False: skipped drive.flush_and_unmount() (os.sync completed).", flush=True)
 
 
 if __name__ == "__main__":

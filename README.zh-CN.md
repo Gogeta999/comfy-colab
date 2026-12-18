@@ -187,6 +187,7 @@ python cli/image.py --image "image.png" --prompt "Keep the person's face, hair, 
 | **文生/图生视频 + 立体声** | **MiniMax H3**（33B W6A8 + 原生 24fps 立体声） | `A100` / `G4` | ~36.3 GB | `cli/video.py --mode minimax` + `colab/render_video.py` |
 | **角色 LoRA 微调训练** | **Qwen-Image-2.1** + **`ostris/ai-toolkit`**（VLM 自动打标） | `L4`（24 GB）起 | 复用底模 + 仅回传 `.safetensors` | `cli/train_lora.py` + `colab/train_lora.py` |
 | **连载漫画 CLI 与本地工作台** | **Qwen-Image-2.1 Omni**（默认主力，多图角色一致）+ **Illustrious / SDXL** 双引擎 | `L4`（24 GB）起 | 复用 Qwen-2.1 或 ~7.9 GB 漫画包 | `cli/manga.py` + `cli/manga_web.py` + `colab/render_manga.py` |
+| **私有 LLM OpenAI API 与网页对话** | **Qwen4-35B-A3B Uncensored GGUF**（官方 CUDA 预编译 `llama-server` + PLE 内存卸载 + Repair LoRA + 视觉） | `L4`（24 GB）起 | ~29.8 GB（`AD-IQ3_S` v6） | `cli/llm.py` + `colab/llm_server.py` |
 | **可选网页端三合一工作流** | **FLUX / Illustrious / Z-Image** 懒加载切换工作流 | 视所选底模而定 | 按需自备底模 | `workflows/3in1_switch.json` |
 
 <details>
@@ -440,7 +441,29 @@ python cli/train_lora.py --data-dir train_data --name my_char_v1 --trigger "ohwx
    python cli/manga.py render cyber_noir ep01 --page p002 --refine "保持人物脸和构图不变，修复右手五指并增强网点层次"
    ```
 
-### ⑥ 可选：私密网页 UI 模式（`cli/ui.py`）
+### ⑥ 私有 LLM OpenAI API 与网页对话（`cli/llm.py` + `colab/llm_server.py`）
+
+在 Colab L4 / A100 上免编译运行 GGUF 大模型（默认自动识别 Google Drive `AI_Model/llm/Qwen4-35B-A3B-Uncensored-v6/`）：`colab/llm_server.py` 会自动拉取官方 CUDA 预编译 `llama-server`、把分片高速拷到 `/content/llm_models/` SSD、自动加 `-ot per_layer_token_embd=CPU`（将 PLE 查表留在 53 GB 系统内存）、挂载 v6 Repair LoRA 与视觉 `mmproj`，再由 `cli/llm.py` 通过原生 SSH 隧道安全映射到本机 **`http://127.0.0.1:8080/v1`**：
+
+```bash
+# 1. 单独开一台 GPU 会话（避免与 ComfyUI 抢 L4 24GB 显存）并启动 llama-server
+colab new -s llm-gpu --gpu L4
+colab drivemount -s llm-gpu
+colab exec -s llm-gpu --timeout 0 -f colab/llm_server.py
+
+# 2. 本机打通私密隧道（纯 API 网关模式 / 网页聊天+API 模式任选）
+python cli/llm.py -s llm-gpu --api-only    # 纯 OpenAI API 模式（不弹浏览器）
+python cli/llm.py -s llm-gpu               # API + 自动打开内置网页聊天界面
+
+# 3. 另开一个终端快速测试连通性
+python cli/llm.py --check
+python cli/llm.py --prompt "用一句话自我介绍一下"
+```
+
+- 任何支持自定义 OpenAI 接口的工具（Cherry Studio、SillyTavern、Open WebUI、Python `openai` SDK 等）直接填 **`Base URL: http://127.0.0.1:8080/v1`**、**`Model: qwen4-35b-a3b-uncensored`**、API Key 任意填即可。
+- 常用环境变量覆写（传给 `colab/llm_server.py`）：`LLM_MODEL_DIR`（切换其他 GGUF 目录）、`LLM_CTX_SIZE`（L4 默认 `32768`，A100 默认 `65536`）、`LLM_MMPROJ_FILE=none`（关闭看图省出更多显存）、`LLM_API_KEY=...`（开启 Bearer Key 鉴权）、`LLM_RESTART=1`（重启服务）。
+
+### ⑦ 可选：私密 ComfyUI 网页 UI 模式（`cli/ui.py`）
 
 偶尔想在浏览器里可视化调节点，或拖入 [`workflows/3in1_switch.json`](./workflows/3in1_switch.json) 跑图？`colab/server.py` 启动的本来就是完整 ComfyUI 服务，`cli/ui.py` 借助 `google-colab-cli` 原生的 `colab ssh --proxy-mode` 建立**纯私密加密的本地端口转发**（零 Cloudflare/ngrok、零公网链接暴露）：
 
@@ -454,7 +477,7 @@ python cli/ui.py --force         # 如遇 Colab SSH 返回 HTTP 429，清理残�
 - 首次运行会自动生成专用无密码 ed25519 密钥（`~/.ssh/comfy_colab_ed25519`），不触碰你的个人 GitHub SSH 密钥（也可用 `-i <密钥路径>` 手动指定）。
 - 按 `Ctrl+C` 仅关闭本地 UI 转发，不会关停远端 Colab GPU 运行时。
 
-### ⑦ 收工关机（省算力点）
+### ⑧ 收工关机（省算力点）
 
 使用完**务必关机**，否则 GPU 会持续计费：
 
@@ -519,9 +542,11 @@ comfy_colab/
 │   ├── manga_web.py             # 本地轻量漫画网页工作台（127.0.0.1:8788 挂远端 Colab GPU）
 │   ├── manga_web_ui.html        # 自包含深色漫画工作台前端页面
 │   ├── ui.py                    # 通过原生 colab ssh 转发私密打开远端 ComfyUI 网页端（:8188）
+│   ├── llm.py                   # 通过原生 colab ssh 转发本地私密 LLM OpenAI API & 网页聊天（:8080）
 │   └── notify.py                # Windows 10/11 桌面弹窗 + 提示音（macOS/Linux 自动跳过）
 ├── colab/                       # 远端 Colab 执行脚本（100% 纯 ASCII）
 │   ├── server.py                # ComfyUI 安装、SSD 预热、:8188 无 UI API 服务
+│   ├── llm_server.py            # 官方预编译 CUDA llama-server、SSD 拷贝、PLE 内存卸载与 :8080 API 服务
 │   ├── render_image.py          # Qwen-Image-2.1 远端渲染器
 │   ├── render_manga.py          # Illustrious/SDXL 漫画分镜远端渲染器
 │   ├── render_video.py          # Wan 2.2 & MiniMax H3 远端渲染器
@@ -535,6 +560,7 @@ comfy_colab/
 ├── tests/
 │   ├── test_core.py             # 纯标准库离线单元测试（下载器、批量 CLI、UI 与渲染辅助函数）
 │   ├── test_manga.py            # 纯标准库离线单元测试（漫画 CLI、预设防串色、工作流图与 Web 工作台）
+│   ├── test_llm.py              # 纯标准库离线单元测试（GGUF 分片探测、llama-server 参数与 OpenAI API 隧道）
 │   └── test_start.py            # 纯标准库离线单元测试（中英文智能启动器、密钥脱敏与命令生成）
 ├── workflows/
 │   └── 3in1_switch.json         # 网页端 ComfyUI 三合一懒加载切换工作流

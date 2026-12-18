@@ -49,6 +49,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "m6": "6. 角色 LoRA 微调训练（把 train_data/ 照片训成专属角色权重）",
         "m7": "7. 打开私密 ComfyUI 网页节点 UI（SSH 本地转发 :8188）",
         "m8": "8. 查看会话 / 算力点余额 / 一键关机省钱",
+        "m9": "9. 启动无审查 LLM 对话 / OpenAI API 网关（Qwen4-35B-A3B :8080）",
         "m_lang": "L. 切换语言 / Switch to English",
         "m0": "0. 退出",
         "prompt_choice": "请输入选项",
@@ -146,6 +147,17 @@ STRINGS: dict[str, dict[str, str]] = {
         "ops_stop_pick": "输入要关机的会话编号（0 返回）",
         "ops_no_active": "当前没有运行中的 Colab 会话，无需关机。",
         "ops_stopped": "已关闭会话 '{session}'，停止计费并清理 /content/ 临时盘。",
+        # Step 9: LLM API & Chat
+        "llm_title": "无审查 LLM 对话 / OpenAI API 网关（llama-server）",
+        "llm_mode_pick": (
+            "请选择要执行的操作：\n"
+            "  1. 开机并启动 Colab LLM 服务（L4 / A100 → 挂载 Drive → 运行 colab/llm_server.py）\n"
+            "  2. 打开本地纯 API 网关隧道（http://127.0.0.1:8080/v1，不弹浏览器）\n"
+            "  3. 打开本地网页聊天 + API 隧道（http://127.0.0.1:8080，自动弹浏览器）\n"
+            "  0. 返回主菜单"
+        ),
+        "llm_port_prompt": "本地 API / 聊天端口 [默认: 8080]",
+        "llm_boot_done": "Colab LLM 服务已就绪！接下来可在菜单 [9] 里选 [2] 开 API 网关或 [3] 开网页聊天。",
     },
     "en": {
         "banner": "Comfy Colab CLI · Smart Guided Launcher",
@@ -168,6 +180,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "m6": "6. Train Character LoRA (fine-tune photos in train_data/)",
         "m7": "7. Open Private ComfyUI Node Web UI (SSH local forward :8188)",
         "m8": "8. Check Sessions, Compute Units & Stop GPU",
+        "m9": "9. Uncensored LLM Chat & OpenAI API Gateway (Qwen4-35B-A3B :8080)",
         "m_lang": "L. Switch Language / 切换为简体中文",
         "m0": "0. Exit",
         "prompt_choice": "Enter choice",
@@ -265,6 +278,17 @@ STRINGS: dict[str, dict[str, str]] = {
         "ops_stop_pick": "Enter session number to stop (0 to go back)",
         "ops_no_active": "No active Colab sessions to stop.",
         "ops_stopped": "Stopped session '{session}' (billing stopped and /content/ wiped).",
+        # Step 9: LLM API & Chat
+        "llm_title": "Uncensored LLM Chat & OpenAI API Gateway (llama-server)",
+        "llm_mode_pick": (
+            "Choose an action:\n"
+            "  1. Boot Colab GPU & start llama-server (L4 / A100 -> drivemount -> colab/llm_server.py)\n"
+            "  2. Open local OpenAI API Gateway tunnel only (http://127.0.0.1:8080/v1, no browser)\n"
+            "  3. Open local Web Chat + API tunnel (http://127.0.0.1:8080, auto-open browser)\n"
+            "  0. Back to main menu"
+        ),
+        "llm_port_prompt": "Local API / chat port [default: 8080]",
+        "llm_boot_done": "Colab LLM server is ready! Pick [9] -> [2] for API Gateway or [3] for Web Chat.",
     },
 }
 
@@ -777,6 +801,54 @@ def flow_sessions_and_stop(lang: str, env: dict) -> None:
             print(t(lang, "ops_stopped", session=target))
 
 
+def flow_llm(lang: str, env: dict) -> None:
+    print("\n" + "=" * 60)
+    print(t(lang, "llm_title"))
+    print("=" * 60)
+    print(t(lang, "llm_mode_pick"))
+    sub = _prompt(t(lang, "prompt_choice"), "2")
+    if sub == "0":
+        return
+
+    default_sess = "llm-gpu" if "llm-gpu" in env["sessions"] else (env["sessions"][0] if env["sessions"] else "llm-gpu")
+    if sub == "1":
+        print()
+        print(t(lang, "boot_gpu_pick"))
+        gpu_pick = _prompt(t(lang, "prompt_choice"), "1")
+        gpu_map = {"1": "L4", "2": "A100", "3": "G4"}
+        if gpu_pick not in gpu_map:
+            return
+        session = _prompt(t(lang, "boot_session_prompt", default="llm-gpu"), "llm-gpu")
+        already = session in env["sessions"]
+        steps: list[tuple[str, list[str]]] = []
+        if already:
+            print("\n" + t(lang, "boot_already_active", session=session))
+        else:
+            steps.append((f"colab new ({gpu_map[gpu_pick]})", ["colab", "new", "-s", session, "--gpu", gpu_map[gpu_pick]]))
+        steps.append(("colab drivemount", ["colab", "drivemount", "-s", session]))
+        steps.append(("start llama-server", ["colab", "exec", "-s", session, "--timeout", "0", "-f", "colab/llm_server.py"]))
+        print()
+        print(t(lang, "exec_mode_pick"))
+        mode = _prompt(t(lang, "prompt_choice"), "1")
+        if mode == "2":
+            _print_commands_only(steps, lang)
+        elif mode == "1":
+            if _run_steps(steps, lang):
+                print("\n" + t(lang, "llm_boot_done"))
+        return
+
+    if sub in ("2", "3"):
+        session = _prompt(t(lang, "boot_session_prompt", default=default_sess), default_sess)
+        port = _prompt(t(lang, "llm_port_prompt"), "8080")
+        cmd = [sys.executable, str(REPO_ROOT / "cli" / "llm.py"), "-s", session, "--port", port]
+        if sub == "2":
+            cmd.append("--api-only")
+        try:
+            subprocess.run(cmd, cwd=str(REPO_ROOT))
+        except KeyboardInterrupt:
+            print()
+
+
 def render_dashboard(lang: str, env: dict) -> None:
     print("\n" + "=" * 64)
     print(f"  {t(lang, 'banner')}")
@@ -802,7 +874,7 @@ def render_dashboard(lang: str, env: dict) -> None:
         print(f"  {t(lang, 'smart_tip_idle')}")
     print("-" * 64)
     print(f"  {t(lang, 'menu_title')}:")
-    for key in ("m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m_lang", "m0"):
+    for key in ("m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m_lang", "m0"):
         print(f"    {t(lang, key)}")
     print("=" * 64)
 
@@ -857,6 +929,8 @@ def main(argv: list[str] | None = None) -> int:
                 flow_ui(lang, env)
             elif choice == "8":
                 flow_sessions_and_stop(lang, env)
+            elif choice == "9":
+                flow_llm(lang, env)
             else:
                 print(t(lang, "invalid_choice"))
                 continue

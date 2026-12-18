@@ -191,6 +191,7 @@ python cli/image.py --image "image.png" --prompt "Keep the person's face, hair, 
 | **Text/Image-to-Video + Stereo Audio** | **MiniMax H3** (33B, native 24fps stereo audio) | `A100` / `G4` / `H100` | ~36.3 GB (6 base files) | `cli/video.py --mode minimax` + `colab/render_video.py` |
 | **Character LoRA Fine-Tuning** | **Qwen-Image-2.1** via `ostris/ai-toolkit` | `L4` (24 GB) / `A100` | Uses Qwen-Image-2.1 base | `cli/train_lora.py` + `colab/train_lora.py` |
 | **Serialized Manga CLI & Web Studio** | **Qwen-Image-2.1 Omni** *(default, multi-ref char consistency)* + **Illustrious / SDXL** | `L4` (24 GB) / `A100` | Uses Qwen-2.1 or ~7.9 GB manga pack | `cli/manga.py` + `cli/manga_web.py` + `colab/render_manga.py` |
+| **Private LLM OpenAI API & Chat UI** | **Qwen4-35B-A3B Uncensored GGUF** (prebuilt CUDA `llama-server` + PLE RAM offload + Repair LoRA + Vision) | `L4` (24 GB) / `A100` | ~29.8 GB (`AD-IQ3_S` v6) | `cli/llm.py` + `colab/llm_server.py` |
 | **Optional Browser 3-in-1 Workflow** | **FLUX / Illustrious / Z-Image** lazy-switch | `L4` / `A100` | Varies by checkpoint | `workflows/3in1_switch.json` |
 
 <details>
@@ -427,7 +428,29 @@ Organize ongoing manga into local **Project → Episode → Page** workspaces un
    python cli/manga.py render cyber_noir ep01 --page p002 --refine "Fix hand fingers and sharpen screentone shading"
    ```
 
-### 6 · Optional Private Web UI Mode (`cli/ui.py`)
+### 6 · Private LLM OpenAI API & Chat UI (`cli/llm.py` + `colab/llm_server.py`)
+
+Run GGUF LLMs (such as **Qwen4-35B-A3B Uncensored v6** stored in Drive `AI_Model/llm/Qwen4-35B-A3B-Uncensored-v6/`) on Colab L4/A100 with zero compilation—`colab/llm_server.py` fetches official prebuilt CUDA `llama-server`, copies split shards to fast `/content/llm_models/` SSD, automatically offloads the PLE n-gram table to system RAM (`-ot per_layer_token_embd=CPU`), attaches the v6 Repair LoRA & Vision `mmproj`, and exposes an **OpenAI-compatible `/v1` API + Chat Web UI** over a private SSH tunnel:
+
+```bash
+# 1. Start a dedicated GPU session (recommended so LLM does not share L4 24GB VRAM with ComfyUI)
+colab new -s llm-gpu --gpu L4
+colab drivemount -s llm-gpu
+colab exec -s llm-gpu --timeout 0 -f colab/llm_server.py
+
+# 2. Open local private SSH tunnel -> http://127.0.0.1:8080/v1 (OpenAI API) & http://127.0.0.1:8080 (Web UI)
+python cli/llm.py -s llm-gpu --api-only    # pure API gateway mode (no browser popup)
+python cli/llm.py -s llm-gpu               # API + auto-open built-in Web Chat UI
+
+# 3. Quick test from another terminal
+python cli/llm.py --check
+python cli/llm.py --prompt "Hello! Reply in one short sentence."
+```
+
+- Point any OpenAI SDK or client (Cherry Studio, Open WebUI, SillyTavern, Cline, custom scripts) to `Base URL: http://127.0.0.1:8080/v1` and `Model: qwen4-35b-a3b-uncensored`.
+- Optional env overrides for `colab/llm_server.py`: `LLM_MODEL_DIR`, `LLM_CTX_SIZE` (`32768` default on L4 / `65536` on A100), `LLM_MMPROJ_FILE=none` (disable vision for extra VRAM), `LLM_API_KEY=...`, `LLM_RESTART=1`.
+
+### 7 · Optional Private ComfyUI Web UI Mode (`cli/ui.py`)
 
 Want to tweak nodes visually or load [`workflows/3in1_switch.json`](./workflows/3in1_switch.json) in your browser? Since `colab/server.py` already runs the full ComfyUI server on remote `:8188`, `cli/ui.py` opens a **private local SSH port forward** via `google-colab-cli`'s native `colab ssh --proxy-mode` (zero Cloudflare/ngrok tunnels, zero public URLs):
 
@@ -441,7 +464,7 @@ python cli/ui.py --force         # clear stale Colab SSH sessions if HTTP 429 oc
 - Automatically manages a dedicated passwordless ed25519 key (`~/.ssh/comfy_colab_ed25519`, or pass `-i <key>`).
 - Press `Ctrl+C` anytime to close only the local UI tunnel—your Colab GPU runtime stays running.
 
-### 7 · Stop Your GPU Runtime
+### 8 · Stop Your GPU Runtime
 
 Always shut down when done to save Colab compute units:
 
@@ -506,9 +529,11 @@ comfy_colab/
 │   ├── manga_web.py             # Local lightweight Manga Web Studio (127.0.0.1:8788 -> Colab GPU)
 │   ├── manga_web_ui.html        # Self-contained dark-mode Manga Studio frontend
 │   ├── ui.py                    # Private local SSH port-forward to ComfyUI Web UI (:8188)
+│   ├── llm.py                   # Private local SSH tunnel for Colab llama-server OpenAI API & Chat UI (:8080)
 │   └── notify.py                # Windows 10/11 desktop toast + chime (no-op on macOS/Linux)
 ├── colab/                       # Remote Colab scripts (100% pure ASCII)
 │   ├── server.py                # ComfyUI setup, SSD preloader, :8188 no-UI API
+│   ├── llm_server.py            # Prebuilt CUDA llama-server, SSD staging, PLE RAM offload, :8080 OpenAI API
 │   ├── render_image.py          # Qwen-Image-2.1 remote worker
 │   ├── render_manga.py          # Illustrious/SDXL manga page remote worker
 │   ├── render_video.py          # Wan 2.2 & MiniMax H3 remote worker
@@ -522,6 +547,7 @@ comfy_colab/
 ├── tests/
 │   ├── test_core.py             # Stdlib unittest suite for downloader, batch CLI, UI, and renderer
 │   ├── test_manga.py            # Stdlib unittest suite for manga CLI, presets, graph, and Web Studio
+│   ├── test_llm.py              # Stdlib unittest suite for GGUF discovery, llama-server, and OpenAI API tunnel
 │   └── test_start.py            # Stdlib unittest suite for bilingual smart start launcher
 ├── workflows/
 │   └── 3in1_switch.json         # Browser ComfyUI 3-in-1 lazy-switch workflow
